@@ -33,6 +33,7 @@ export function PlayerProvider({ children }) {
   );
 
   const [ambienteAtual, setAmbienteAtual] = useState(null);
+  const [colecaoAtual, setColecaoAtual] = useState(null);
   const [tempoSegundos, setTempoSegundos] = useState(0);
   const [carregandoAmbiente, setCarregandoAmbiente] = useState(false);
   const [erroAmbiente, setErroAmbiente] = useState("");
@@ -61,7 +62,7 @@ export function PlayerProvider({ children }) {
    * Aceita tanto um objeto de ambiente completo quanto um ID string.
    */
   const tocarAmbiente = useCallback(
-    async (ambienteOuId) => {
+    async (ambienteOuId, { manterColecao = false } = {}) => {
       const sessaoAoIniciar = authSessaoRef.current;
       setErroAmbiente("");
       let amb = ambienteOuId;
@@ -121,6 +122,7 @@ export function PlayerProvider({ children }) {
         }
       }
 
+      if (!manterColecao) setColecaoAtual(null);
       setAmbienteAtual(amb);
       setTempoSegundos(0);
       timer.cancel();
@@ -148,12 +150,28 @@ export function PlayerProvider({ children }) {
     [ambienteAtual, estado.tocando, token, controlador, timer],
   );
 
+  const iniciarColecao = useCallback(async (colecao, ambientes) => {
+    if (!Array.isArray(ambientes) || ambientes.length === 0) return null;
+    const sequencia = ambientes.map((ambiente) => ({
+      ...ambiente,
+      idAmbienteSonoro: ambiente.idAmbienteSonoro ?? ambiente.id,
+    }));
+    setColecaoAtual({ id: colecao.idColecao, nome: colecao.nome, ambientes: sequencia });
+    try {
+      return await tocarAmbiente(sequencia[0], { manterColecao: true });
+    } catch {
+      setColecaoAtual(null);
+      return null;
+    }
+  }, [tocarAmbiente]);
+
   /**
    * Encerra completamente a reprodução atual e remove o player compacto.
    */
   const encerrarReproducao = useCallback(() => {
     controlador.limparTudo();
     setAmbienteAtual(null);
+    setColecaoAtual(null);
     setTempoSegundos(0);
     setErroAmbiente("");
     timer.cancel();
@@ -162,6 +180,7 @@ export function PlayerProvider({ children }) {
   const value = useMemo(
     () => ({
       ambienteAtual,
+      colecaoAtual,
       setAmbienteAtual,
       carregandoAmbiente,
       erroAmbiente,
@@ -174,6 +193,7 @@ export function PlayerProvider({ children }) {
       erroReproducao: estado.erroReproducao,
       sonsAtivos: estado.sonsAtivos,
       tocarAmbiente,
+      iniciarColecao,
       reproduzirPausar: controlador.reproduzirPausar,
       definirVolume: controlador.definirVolume,
       definirVolumeGeral: controlador.definirVolumeGeral,
@@ -183,12 +203,14 @@ export function PlayerProvider({ children }) {
     }),
     [
       ambienteAtual,
+      colecaoAtual,
       carregandoAmbiente,
       erroAmbiente,
       tempoSegundos,
       timer,
       estado,
       tocarAmbiente,
+      iniciarColecao,
       controlador,
       encerrarReproducao,
     ],

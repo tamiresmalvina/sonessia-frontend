@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Play, Plus, RotateCw, X } from "lucide-react";
 
 import { useAuth } from "../../contexts/useAuth.js";
+import { usePlayer } from "../../contexts/usePlayer.js";
 import { colecoesService } from "../../services/colecoes.service.js";
 import { ambienteService } from "../../services/sons.service.js";
 import ColecaoAmbienteItem from "../../components/user/ColecaoAmbienteItem";
@@ -149,6 +150,7 @@ export default function UserColecaoDetalhes() {
   const { idColecao } = useParams();
   const navegar = useNavigate();
   const { token } = useAuth();
+  const { iniciarColecao } = usePlayer();
 
   const [estado, setEstado] = useState({
     colecao: null,
@@ -420,7 +422,7 @@ export default function UserColecaoDetalhes() {
    */
   function reproduzirColecao() {
     if (ambientes.length === 0) return;
-    navegar(`/ambientes/${ambientes[0].idAmbienteSonoro}`);
+    void iniciarColecao(colecao, ambientes);
   }
 
   /**

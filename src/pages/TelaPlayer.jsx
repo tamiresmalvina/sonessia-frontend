@@ -7,6 +7,8 @@ import {
   ChevronLeft,
   Pause,
   Play,
+  SkipBack,
+  SkipForward,
   Volume1,
   Volume2,
   VolumeX,
@@ -211,6 +213,7 @@ export default function TelaPlayer() {
 
   const {
     ambienteAtual,
+    colecaoAtual,
     tocando,
     volumeGeral,
     erroReproducao,
@@ -360,6 +363,18 @@ export default function TelaPlayer() {
   }, [tempoSegundos]);
 
   const somMutado = volumeGeral === 0;
+  const indiceColecao = colecaoAtual?.ambientes.findIndex(
+    (item) => item.idAmbienteSonoro === ambiente?.idAmbienteSonoro,
+  ) ?? -1;
+  const emColecao = Boolean(colecaoAtual && indiceColecao >= 0);
+
+  function navegarColecao(indice) {
+    const proximoAmbiente = colecaoAtual?.ambientes[indice];
+    if (!proximoAmbiente) return;
+
+    setAmbiente(proximoAmbiente);
+    void tocarAmbiente(proximoAmbiente, { manterColecao: true }).catch(() => {});
+  }
 
   function navegarVolta() {
     if (autenticado) {
@@ -459,6 +474,33 @@ export default function TelaPlayer() {
               </span>
             </div>
 
+            {emColecao && (
+              <div className="mt-6 flex flex-col items-center gap-2.5">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">
+                  Coleção · {colecaoAtual.nome}
+                </p>
+                <p
+                  className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-2"
+                  aria-live="polite"
+                >
+                  Ambiente {indiceColecao + 1} de {colecaoAtual.ambientes.length}
+                </p>
+                <div
+                  aria-hidden="true"
+                  className="flex max-w-[min(90vw,32rem)] flex-wrap justify-center gap-1.5"
+                >
+                  {colecaoAtual.ambientes.map((item, indice) => (
+                    <span
+                      key={item.idAmbienteSonoro}
+                      className={`h-1.5 rounded-full transition-all duration-200 ${
+                        indice === indiceColecao ? "w-6 bg-accent" : "w-1.5 bg-accent/50"
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Título Principal */}
             <h1 className="mt-4 max-w-4xl text-center text-[40px] font-normal tracking-[-0.03em] text-fg sm:text-[54px] md:text-[68px] lg:text-[74px]">
               {ambiente.nome}
@@ -475,11 +517,23 @@ export default function TelaPlayer() {
             </p>
 
             {/* Controles Centrais */}
-            <div className="relative mt-10 flex items-center justify-center gap-5 sm:gap-6">
+            <div className={`relative mt-10 flex items-center justify-center ${emColecao ? "gap-1 sm:gap-6" : "gap-5 sm:gap-6"}`}>
               {/* Botão de Temporizador */}
               <div className="relative">
                 <TimerControl timer={timer} />
               </div>
+
+              {emColecao && (
+                <button
+                  type="button"
+                  onClick={() => navegarColecao(indiceColecao - 1)}
+                  disabled={indiceColecao <= 0}
+                  aria-label="Ambiente anterior da coleção"
+                  className="player-side-control grid size-10 place-items-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-40 sm:size-[52px]"
+                >
+                  <SkipBack size={19} strokeWidth={1.8} />
+                </button>
+              )}
 
               {/* Botão Principal Reproduzir / Pausar */}
               <button
@@ -502,6 +556,18 @@ export default function TelaPlayer() {
                   />
                 )}
               </button>
+
+              {emColecao && (
+                <button
+                  type="button"
+                  onClick={() => navegarColecao(indiceColecao + 1)}
+                  disabled={indiceColecao >= colecaoAtual.ambientes.length - 1}
+                  aria-label="Próximo ambiente da coleção"
+                  className="player-side-control grid size-10 place-items-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-40 sm:size-[52px]"
+                >
+                  <SkipForward size={19} strokeWidth={1.8} />
+                </button>
+              )}
 
               {/* Botão e Painel de Volume */}
               <div className="relative" ref={volumeRef}>

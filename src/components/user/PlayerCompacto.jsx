@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Play, Pause, Maximize2, X, AudioLines } from "lucide-react";
+import { Play, Pause, Maximize2, X, AudioLines, SkipBack, SkipForward } from "lucide-react";
 import { usePlayer } from "../../contexts/usePlayer.js";
 
 /**
@@ -10,12 +10,24 @@ export default function PlayerCompacto() {
   const navigate = useNavigate();
   const {
     ambienteAtual,
+    colecaoAtual,
     tocando,
+    tocarAmbiente,
     reproduzirPausar,
     encerrarReproducao,
   } = usePlayer();
 
   if (!ambienteAtual) return null;
+
+  const indiceColecao = colecaoAtual?.ambientes.findIndex(
+    (ambiente) => ambiente.idAmbienteSonoro === ambienteAtual.idAmbienteSonoro,
+  ) ?? -1;
+  const emColecao = Boolean(colecaoAtual && indiceColecao >= 0);
+
+  function irParaAmbiente(indice) {
+    const ambiente = colecaoAtual?.ambientes[indice];
+    if (ambiente) void tocarAmbiente(ambiente, { manterColecao: true });
+  }
 
   function abrirPlayerCompleto() {
     navigate(`/player/${ambienteAtual.idAmbienteSonoro}`);
@@ -25,7 +37,7 @@ export default function PlayerCompacto() {
     <div className="fixed bottom-5 left-4 right-4 z-40 lg:left-[280px] pointer-events-none">
       <section
         aria-label="Reproduzindo agora"
-        className="lift pointer-events-auto mx-auto flex max-w-[640px] items-center gap-3 rounded-xl border border-line bg-surface p-2 shadow-lg transition-all"
+        className="lift pointer-events-auto mx-auto flex max-w-[704px] items-center gap-3 rounded-xl border border-line bg-surface p-2 shadow-lg transition-all"
       >
         <button
           type="button"
@@ -68,9 +80,25 @@ export default function PlayerCompacto() {
                 />
               </span>
               {tocando ? "Tocando" : "Pausado"}
+              {emColecao && ` · ${colecaoAtual.nome} ${indiceColecao + 1}/${colecaoAtual.ambientes.length}`}
             </span>
           </span>
         </button>
+
+        {emColecao && (
+          <>
+            <button
+              type="button"
+              onClick={() => irParaAmbiente(indiceColecao - 1)}
+              disabled={indiceColecao <= 0}
+              aria-label="Ambiente anterior da coleção"
+              title="Ambiente anterior"
+              className="grid size-10 shrink-0 place-items-center rounded-full text-icon-2 transition-colors hover:bg-surface-hover hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+            >
+              <SkipBack size={17} />
+            </button>
+          </>
+        )}
 
         <button
           type="button"
@@ -85,6 +113,19 @@ export default function PlayerCompacto() {
             <Play size={18} fill="currentColor" strokeWidth={0} className="translate-x-0.5" />
           )}
         </button>
+
+        {emColecao && (
+          <button
+            type="button"
+            onClick={() => irParaAmbiente(indiceColecao + 1)}
+            disabled={indiceColecao >= colecaoAtual.ambientes.length - 1}
+            aria-label="Próximo ambiente da coleção"
+            title="Próximo ambiente"
+            className="grid size-10 shrink-0 place-items-center rounded-full text-icon-2 transition-colors hover:bg-surface-hover hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+          >
+            <SkipForward size={17} />
+          </button>
+        )}
 
         <button
           type="button"
