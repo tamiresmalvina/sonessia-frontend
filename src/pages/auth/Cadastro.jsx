@@ -3,7 +3,10 @@ import { useNavigate, Navigate, Link } from "react-router-dom";
 import { useAuth } from "../../contexts/useAuth.js";
 import { authService } from "../../services/auth.service.js";
 import { SonessiaLogo } from "../../components/auth/SonessiaLogo.jsx";
-import { PainelVisualSonoro } from "../../components/auth/PainelVisualSonoro.jsx";
+import {
+  PainelVisualSonoro,
+  PAINEL_CADASTRO_CONFIG,
+} from "../../components/auth/PainelVisualSonoro.jsx";
 import {
   validarIdade,
   calcularDataMaxima16Anos,
@@ -503,8 +506,7 @@ export default function Cadastro() {
       {/* LADO DIREITO: Mesmo painel visual sonoro da tela de login */}
       <PainelVisualSonoro
         variante="login"
-        titulo="Crie seu refúgio sonoro sob medida."
-        descricao="Cadastre-se para explorar experiências sonoras que acompanham você em cada momento da sua rotina."
+        {...PAINEL_CADASTRO_CONFIG}
         className="hidden min-h-screen md:flex md:w-1/2"
       />
     </div>

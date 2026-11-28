@@ -9,7 +9,10 @@ import {
 import { useAuth } from "../../contexts/useAuth.js";
 import { authService } from "../../services/auth.service.js";
 import { SonessiaLogo } from "../../components/auth/SonessiaLogo.jsx";
-import { PainelVisualSonoro } from "../../components/auth/PainelVisualSonoro.jsx";
+import {
+  PainelVisualSonoro,
+  PAINEL_CADASTRO_CONFIG,
+} from "../../components/auth/PainelVisualSonoro.jsx";
 
 export default function ConfirmarEmail() {
   const { usuario, estaAutenticado, carregando } = useAuth();
@@ -386,7 +389,11 @@ export default function ConfirmarEmail() {
       </main>
 
       {/* LADO DIREITO: Mesmo painel visual sonoro */}
-      <PainelVisualSonoro className="hidden min-h-screen md:flex md:w-1/2" />
+      <PainelVisualSonoro
+        {...PAINEL_CADASTRO_CONFIG}
+        variante="login"
+        className="hidden min-h-screen md:flex md:w-1/2"
+      />
     </div>
   );
 }
