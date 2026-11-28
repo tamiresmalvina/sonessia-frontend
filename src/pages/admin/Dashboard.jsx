@@ -1,4 +1,7 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../contexts/useAuth.js";
+import { dashboardService } from "../../services/dashboard.service.js";
+import { DashboardActivityChart } from "../../components/admin/DashboardActivityChart.jsx";
 import {
   BarChart3,
   Music,
@@ -7,12 +10,66 @@ import {
   Activity,
   Layers,
   ArrowRight,
+  RefreshCw,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export default function Dashboard() {
-  const { usuario } = useAuth();
+  const { usuario, token } = useAuth();
+  const [dias, setDias] = useState(30);
+  const [dados, setDados] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+  const [atualizadoEm, setAtualizadoEm] = useState(null);
+  const requisicaoAtiva = useRef(null);
+  const sequenciaRequisicao = useRef(0);
   const primeiroNome = usuario?.nome?.split(" ")?.[0] || "Administrador";
+
+  const carregar = useCallback(async () => {
+    if (!token) return;
+    if (requisicaoAtiva.current?.dias === dias) return requisicaoAtiva.current.promise;
+    const sequencia = ++sequenciaRequisicao.current;
+    const promise = dashboardService.obterVisaoGeral(token, dias);
+    const consulta = { dias, promise };
+    requisicaoAtiva.current = consulta;
+    try {
+      const resposta = await promise;
+      if (!resposta?.metricas || !Array.isArray(resposta.atividade)) throw new Error("A API retornou dados inválidos para a visão geral.");
+      if (sequencia !== sequenciaRequisicao.current) return;
+      setDados(resposta);
+      setErro("");
+      setAtualizadoEm(new Date());
+    } catch (falha) {
+      if (sequencia !== sequenciaRequisicao.current) return;
+      setErro(falha.message || "Não foi possível atualizar os indicadores.");
+    } finally {
+      if (requisicaoAtiva.current === consulta) requisicaoAtiva.current = null;
+      if (sequencia === sequenciaRequisicao.current) setCarregando(false);
+    }
+  }, [token, dias]);
+
+  useEffect(() => {
+    void Promise.resolve().then(carregar);
+    const aoRetornar = () => {
+      if (document.visibilityState === "visible") void carregar();
+    };
+    const intervalo = window.setInterval(() => void carregar(), 5 * 60 * 1000);
+    window.addEventListener("focus", aoRetornar);
+    document.addEventListener("visibilitychange", aoRetornar);
+    return () => {
+      window.clearInterval(intervalo);
+      window.removeEventListener("focus", aoRetornar);
+      document.removeEventListener("visibilitychange", aoRetornar);
+    };
+  }, [carregar]);
+
+  const numero = (valor) => Number(valor).toLocaleString("pt-BR");
+  const indicadores = [
+    { titulo: "Catálogo de Áudios", valor: dados?.metricas.audios, descricao: "Áudios cadastrados no catálogo", Icone: Music },
+    { titulo: "Ambientes Prontos", valor: dados?.metricas.ambientes, descricao: "Ambientes pré-configurados cadastrados", Icone: Sparkles },
+    { titulo: "Usuários", valor: dados?.metricas.usuarios, descricao: "Contas comuns ativas", Icone: Users },
+    { titulo: `Reproduções · ${dias} dias`, valor: dados?.metricas.reproducoes, descricao: "Registros de última reprodução no período", Icone: Activity },
+  ];
 
   return (
     <div className="space-y-8 animate-fadeIn">
@@ -55,84 +112,29 @@ export default function Dashboard() {
               Indicadores do Sistema
             </h3>
           </div>
-          <span className="text-xs font-medium text-fg-3">
-            Métricas em preparação
-          </span>
+          <div className="flex items-center gap-2 text-xs text-fg-3">
+            {atualizadoEm && <span>Atualizado às {atualizadoEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
+            <button type="button" onClick={() => { setCarregando(true); void carregar(); }} disabled={carregando} className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-accent hover:bg-accent-soft disabled:opacity-50" aria-label="Atualizar indicadores">
+              <RefreshCw size={13} className={carregando ? "animate-spin" : ""} /> Atualizar
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Card Reservado: Catálogo de Áudios */}
-          <div className="flex flex-col justify-between rounded-xl border border-line-subtle bg-surface p-5 transition-shadow hover:shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-fg-3">
-                Catálogo de Áudios
-              </span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                <Music size={18} />
+          {indicadores.map(({ titulo, valor, descricao, Icone }) => (
+            <article key={titulo} className="flex flex-col justify-between rounded-xl border border-line-subtle bg-surface p-5 transition-shadow hover:shadow-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-fg-3">{titulo}</span>
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent"><Icone size={18} /></div>
               </div>
-            </div>
-            <div className="mt-4">
-              <div className="h-8 w-24 rounded-md bg-line-subtle/50" />
-              <p className="mt-2 text-xs text-fg-3">
-                Espaço reservado para total de áudios cadastrados
-              </p>
-            </div>
-          </div>
-
-          {/* Card Reservado: Ambientes Prontos */}
-          <div className="flex flex-col justify-between rounded-xl border border-line-subtle bg-surface p-5 transition-shadow hover:shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-fg-3">
-                Ambientes Prontos
-              </span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                <Sparkles size={18} />
+              <div className="mt-4">
+                {carregando && !dados ? <div className="h-8 w-24 animate-pulse rounded-md bg-line-subtle/50" /> : <p className={`text-2xl font-bold tabular-nums ${erro && !dados ? "text-fg-3" : "text-fg"}`}>{dados ? numero(valor) : "—"}</p>}
+                <p className="mt-2 text-xs text-fg-3">{descricao}</p>
               </div>
-            </div>
-            <div className="mt-4">
-              <div className="h-8 w-24 rounded-md bg-line-subtle/50" />
-              <p className="mt-2 text-xs text-fg-3">
-                Espaço reservado para composições em destaque
-              </p>
-            </div>
-          </div>
-
-          {/* Card Reservado: Usuários da Plataforma */}
-          <div className="flex flex-col justify-between rounded-xl border border-line-subtle bg-surface p-5 transition-shadow hover:shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-fg-3">
-                Usuários
-              </span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                <Users size={18} />
-              </div>
-            </div>
-            <div className="mt-4">
-              <div className="h-8 w-24 rounded-md bg-line-subtle/50" />
-              <p className="mt-2 text-xs text-fg-3">
-                Espaço reservado para base de usuários ativos
-              </p>
-            </div>
-          </div>
-
-          {/* Card Reservado: Atividade Sonora */}
-          <div className="flex flex-col justify-between rounded-xl border border-line-subtle bg-surface p-5 transition-shadow hover:shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-fg-3">
-                Reproduções
-              </span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                <Activity size={18} />
-              </div>
-            </div>
-            <div className="mt-4">
-              <div className="h-8 w-24 rounded-md bg-line-subtle/50" />
-              <p className="mt-2 text-xs text-fg-3">
-                Espaço reservado para sessões de escuta ativas
-              </p>
-            </div>
-          </div>
+            </article>
+          ))}
         </div>
+        {erro && <p role="alert" className="mt-3 text-sm text-red-600">{erro}</p>}
       </section>
 
       {/* Seção de Gráficos e Atividades (Layout Estrutural) */}
@@ -148,28 +150,28 @@ export default function Dashboard() {
                 Atividade Sonora e Engajamento
               </h3>
               <p className="text-xs text-fg-3">
-                Acompanhamento temporal de criação e reprodução de ambientes
+                Registros diários de última reprodução de ambientes
               </p>
             </div>
-            <span className="rounded-md border border-line-subtle bg-bg px-2 py-1 text-xs font-medium text-fg-3">
-              Últimos 30 dias
-            </span>
+            <label className="sr-only" htmlFor="dashboard-periodo">Período do gráfico</label>
+            <select id="dashboard-periodo" value={dias} onChange={(evento) => { setDados(null); setCarregando(true); setDias(Number(evento.target.value)); }} className="rounded-md border border-line-subtle bg-bg px-2 py-1 text-xs font-medium text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+              <option value={7}>Últimos 7 dias</option>
+              <option value={30}>Últimos 30 dias</option>
+              <option value={90}>Últimos 90 dias</option>
+            </select>
           </div>
 
-          {/* Área reservada para renderização do gráfico */}
-          <div className="my-8 flex min-h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-line-strong/40 bg-bg/50 p-8 text-center">
-            <BarChart3 size={36} className="text-icon-muted mb-3" />
-            <p className="text-sm font-medium text-fg-2">
-              Espaço reservado para visualização gráfica
-            </p>
-            <p className="mt-1 max-w-sm text-xs text-fg-3">
-              Os gráficos interativos de fluxo de reproduções e novas composições serão conectados nesta área na próxima etapa.
-            </p>
-          </div>
+          {carregando && !dados ? (
+            <div className="my-8 flex min-h-[260px] animate-pulse items-center justify-center rounded-xl border border-line-subtle bg-bg/50 text-sm text-fg-3">Carregando atividade...</div>
+          ) : erro && !dados ? (
+            <div role="alert" className="my-8 flex min-h-[260px] items-center justify-center rounded-xl border border-line-subtle bg-bg/50 p-6 text-center text-sm text-red-600">Não foi possível carregar o gráfico. Tente atualizar os indicadores.</div>
+          ) : (
+            <DashboardActivityChart atividade={dados?.atividade || []} periodo={dados?.periodo} />
+          )}
 
           <div className="flex items-center justify-between pt-2 text-xs text-fg-3">
-            <span>Métricas geradas em tempo real</span>
-            <span>Sonessia Analytics Engine</span>
+            <span>Histórico disponível por até 90 dias</span>
+            <span>Datas agrupadas em UTC</span>
           </div>
         </section>
 
@@ -187,41 +189,32 @@ export default function Dashboard() {
             </div>
 
             <div className="mt-4 space-y-3">
-              <div className="rounded-xl border border-line-subtle bg-bg p-3.5">
+              <Link to="/admin/audios" className="block cursor-pointer rounded-xl border border-line-subtle bg-bg p-3.5 transition-colors hover:border-accent/40 hover:bg-accent-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-fg">Gerenciar Sons</span>
-                  <span className="rounded bg-line-subtle px-1.5 py-0.5 text-[10px] font-medium text-fg-3">
-                    Em breve
-                  </span>
                 </div>
                 <p className="mt-1 text-xs text-fg-3">
                   Upload, categorização e controle de faixas de ruídos e instrumentos.
                 </p>
-              </div>
+              </Link>
 
-              <div className="rounded-xl border border-line-subtle bg-bg p-3.5">
+              <Link to="/admin/ambientes" className="block cursor-pointer rounded-xl border border-line-subtle bg-bg p-3.5 transition-colors hover:border-accent/40 hover:bg-accent-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-fg">Curadoria de Ambientes</span>
-                  <span className="rounded bg-line-subtle px-1.5 py-0.5 text-[10px] font-medium text-fg-3">
-                    Em breve
-                  </span>
                 </div>
                 <p className="mt-1 text-xs text-fg-3">
                   Montagem de composições pré-definidas para foco, sono e meditação.
                 </p>
-              </div>
+              </Link>
 
-              <div className="rounded-xl border border-line-subtle bg-bg p-3.5">
+              <Link to="/admin/categorias" className="block cursor-pointer rounded-xl border border-line-subtle bg-bg p-3.5 transition-colors hover:border-accent/40 hover:bg-accent-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-fg">Taxonomia e Tags</span>
-                  <span className="rounded bg-line-subtle px-1.5 py-0.5 text-[10px] font-medium text-fg-3">
-                    Em breve
-                  </span>
                 </div>
                 <p className="mt-1 text-xs text-fg-3">
                   Organização de categorias sonoras por frequência e estilo.
                 </p>
-              </div>
+              </Link>
             </div>
           </div>
 

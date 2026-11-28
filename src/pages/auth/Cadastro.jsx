@@ -5,8 +5,8 @@ import { authService } from "../../services/auth.service.js";
 import { SonessiaLogo } from "../../components/auth/SonessiaLogo.jsx";
 import {
   PainelVisualSonoro,
-  PAINEL_CADASTRO_CONFIG,
 } from "../../components/auth/PainelVisualSonoro.jsx";
+import { PAINEL_CADASTRO_CONFIG } from "../../components/auth/painel-visual-sonoro.config.js";
 import {
   validarIdade,
   calcularDataMaxima16Anos,
