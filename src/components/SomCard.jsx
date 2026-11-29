@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { Info } from "lucide-react";
+import AudioInfo from "./AudioInfo.jsx";
 import ControleVolume from "./ControleVolume";
 import { obterComponenteIconeAudio } from "../data/icones-audio.js";
 
@@ -32,18 +32,7 @@ export default function SomCard({ audio, volume, cor, onAlterarVolume }) {
           {audio.titulo}
         </span>
 
-        <span
-          className="inline-flex"
-          title={`Som da categoria ${audio.categoria}`}
-          aria-label={`Categoria: ${audio.categoria}`}
-        >
-          <Info
-            size={13}
-            strokeWidth={1.6}
-            className="text-icon-muted"
-            aria-hidden="true"
-          />
-        </span>
+        <AudioInfo audio={audio} />
       </div>
 
       <ControleVolume

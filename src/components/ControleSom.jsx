@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import AudioInfo from "./AudioInfo.jsx";
 
 /** Ícone de equalizador de barras para representar o som */
 function IconeEq({ ativo }) {
@@ -51,17 +51,6 @@ function IconeEq({ ativo }) {
   );
 }
 
-/** Ícone de informação */
-function IconeInfo() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" />
-      <line x1="12" y1="16" x2="12" y2="12" />
-      <line x1="12" y1="8" x2="12.01" y2="8" />
-    </svg>
-  );
-}
-
 /**
  * Controle individual de um som.
  *
@@ -72,7 +61,6 @@ function IconeInfo() {
  * }} props
  */
 export function ControleSom({ audio, volume, aoMudarVolume }) {
-  const [mostrarTooltip, setMostrarTooltip] = useState(false);
   const ativo = volume > 0;
 
   return (
@@ -94,36 +82,7 @@ export function ControleSom({ audio, volume, aoMudarVolume }) {
         >
           {audio.titulo}
         </span>
-        {audio.descricao && (
-          <div className="relative">
-            <button
-              type="button"
-              onMouseEnter={() => setMostrarTooltip(true)}
-              onMouseLeave={() => setMostrarTooltip(false)}
-              onFocus={() => setMostrarTooltip(true)}
-              onBlur={() => setMostrarTooltip(false)}
-              aria-label={`Informações sobre ${audio.titulo}: ${audio.descricao}`}
-              className="flex items-center justify-center transition-colors"
-              style={{ color: 'var(--color-icon-muted)' }}
-            >
-              <IconeInfo />
-            </button>
-            {mostrarTooltip && (
-              <div
-                className="absolute z-50 bottom-5 left-1/2 -translate-x-1/2 w-48 p-2.5 rounded-lg text-xs leading-relaxed shadow-lg pointer-events-none"
-                style={{
-                  backgroundColor: 'var(--color-surface)',
-                  color: 'var(--color-text-secondary)',
-                  border: '1px solid var(--color-border-subtle)',
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
-                }}
-                role="tooltip"
-              >
-                {audio.descricao}
-              </div>
-            )}
-          </div>
-        )}
+        <AudioInfo audio={audio} />
       </div>
 
       {/* Slider de volume + porcentagem */}
