@@ -13,7 +13,7 @@ import {
 import { useAuth } from "../../contexts/useAuth.js";
 import { categoriasService } from "../../services/categorias.service.js";
 import { audioService } from "../../services/sons.service.js";
-import { criarFormularioEdicaoAudio } from "../../utils/audio-form.js";
+import { criarFormularioEdicaoAudio, fonteLegadaPreservada, validarFonteAudio } from "../../utils/audio-form.js";
 import {
   OPCOES_ICONE_AUDIO,
   obterComponenteIconeAudio,
@@ -21,6 +21,17 @@ import {
 
 const CLASSE_CAMPO =
   "w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-fg placeholder:text-fg-disabled transition-all focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20";
+
+const OPCOES_LICENCA = [
+  ["CC0 1.0", "CC0 1.0 — Domínio público"],
+  ["CC BY 4.0", "CC BY 4.0 — Atribuição"],
+  ["CC BY-SA 4.0", "CC BY-SA 4.0 — Atribuição + Compartilhamento pela mesma licença"],
+  ["CC BY-NC 4.0", "CC BY-NC 4.0 — Atribuição + Uso não comercial"],
+  ["CC BY-NC-SA 4.0", "CC BY-NC-SA 4.0 — Atribuição + Uso não comercial + Compartilhamento pela mesma licença"],
+  ["CC BY-ND 4.0", "CC BY-ND 4.0 — Atribuição + Sem adaptações"],
+  ["CC BY-NC-ND 4.0", "CC BY-NC-ND 4.0 — Atribuição + Uso não comercial + Sem adaptações"],
+  ["Licença comercial / própria", "Licença comercial / própria"],
+];
 
 function Alerta({ tipo, mensagem, onFechar }) {
   if (!mensagem) return null;
@@ -198,7 +209,7 @@ function ModalAudio({
 
         {erro && <Alerta tipo="erro" mensagem={erro} />}
 
-        <form onSubmit={onSubmit} className="mt-5 space-y-5">
+        <form noValidate onSubmit={onSubmit} className="mt-5 space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="audio-titulo" className="mb-1.5 block text-sm font-medium text-fg">
@@ -211,19 +222,6 @@ function ModalAudio({
                 maxLength={255}
                 required
                 autoFocus
-                className={CLASSE_CAMPO}
-              />
-            </div>
-            <div>
-              <label htmlFor="audio-titulo-original" className="mb-1.5 block text-sm font-medium text-fg">
-                Título original
-              </label>
-              <input
-                id="audio-titulo-original"
-                value={formulario.tituloOriginal}
-                onChange={(evento) => onChange("tituloOriginal", evento.target.value)}
-                maxLength={255}
-                required
                 className={CLASSE_CAMPO}
               />
             </div>
@@ -252,23 +250,72 @@ function ModalAudio({
               </label>
               <input
                 id="audio-fonte"
+                type="url"
                 value={formulario.fonte}
                 onChange={(evento) => onChange("fonte", evento.target.value)}
+                maxLength={2048}
+                placeholder="https://freesound.org/s/123456/"
+                className={CLASSE_CAMPO}
+              />
+              <p className="mt-1.5 text-xs text-fg-3">
+                {audio && fonteLegadaPreservada(audio.fonte, formulario.fonte)
+                  ? "Fonte legada mantida sem alterações. Informe uma URL HTTP/HTTPS válida para substituí-la ou limpe o campo."
+                  : "Link direto para a página original do áudio (opcional)."}
+              </p>
+            </div>
+            <div>
+              <label htmlFor="audio-licenca" className="mb-1.5 block text-sm font-medium text-fg">
+                Licença <span className="font-normal text-fg-3">(opcional)</span>
+              </label>
+              <select
+                id="audio-licenca"
+                value={formulario.licenca}
+                onChange={(evento) => onChange("licenca", evento.target.value)}
+                className={CLASSE_CAMPO}
+              >
+                <option value="">Selecione uma licença</option>
+                {OPCOES_LICENCA.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
+                <option value="__outra__">Outra</option>
+              </select>
+            </div>
+            {formulario.licenca === "__outra__" && (
+              <div>
+                <label htmlFor="audio-licenca-personalizada" className="mb-1.5 block text-sm font-medium text-fg">
+                  Informe a licença <span className="font-normal text-fg-3">(opcional)</span>
+                </label>
+                <input
+                  id="audio-licenca-personalizada"
+                  value={formulario.licencaPersonalizada}
+                  onChange={(evento) => onChange("licencaPersonalizada", evento.target.value)}
+                  maxLength={255}
+                  placeholder="Nome ou descrição da licença"
+                  className={CLASSE_CAMPO}
+                />
+              </div>
+            )}
+            <div>
+              <label htmlFor="audio-autor" className="mb-1.5 block text-sm font-medium text-fg">
+                Autor <span className="font-normal text-fg-3">(opcional)</span>
+              </label>
+              <input
+                id="audio-autor"
+                value={formulario.autor}
+                onChange={(evento) => onChange("autor", evento.target.value)}
                 maxLength={255}
-                required
+                placeholder="Nome do criador original"
                 className={CLASSE_CAMPO}
               />
             </div>
             <div className="sm:col-span-2">
-              <label htmlFor="audio-licenca" className="mb-1.5 block text-sm font-medium text-fg">
-                Licença
+              <label htmlFor="audio-creditos" className="mb-1.5 block text-sm font-medium text-fg">
+                Créditos <span className="font-normal text-fg-3">(opcional)</span>
               </label>
               <input
-                id="audio-licenca"
-                value={formulario.licenca}
-                onChange={(evento) => onChange("licenca", evento.target.value)}
-                maxLength={255}
-                required
+                id="audio-creditos"
+                value={formulario.creditos}
+                onChange={(evento) => onChange("creditos", evento.target.value)}
+                maxLength={1000}
+                placeholder="Texto de atribuição ou reconhecimento"
                 className={CLASSE_CAMPO}
               />
             </div>
@@ -291,24 +338,23 @@ function ModalAudio({
                 onChange={(valor) => onChange("icone", valor)}
               />
             </div>
-            {!audio && (
-              <div className="sm:col-span-2">
-                <label htmlFor="audio-arquivo" className="mb-1.5 block text-sm font-medium text-fg">
-                  Arquivo de áudio
-                </label>
-                <input
-                  id="audio-arquivo"
-                  type="file"
-                  accept="audio/*"
-                  required
-                  onChange={(evento) => onChange("arquivo", evento.target.files?.[0] || null)}
-                  className={`${CLASSE_CAMPO} file:mr-3 file:rounded-lg file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-accent`}
-                />
-                <p className="mt-1.5 text-xs text-fg-3">
-                  Até 50 MB. O arquivo será enviado ao armazenamento de áudio.
-                </p>
-              </div>
-            )}
+            <div className="sm:col-span-2">
+              <label htmlFor="audio-arquivo" className="mb-1.5 block text-sm font-medium text-fg">
+                {audio ? "Substituir arquivo de áudio" : "Arquivo de áudio"}
+                {!audio && <span className="text-rose-600"> *</span>}
+              </label>
+              <input
+                id="audio-arquivo"
+                type="file"
+                accept="audio/*"
+                required={!audio}
+                onChange={(evento) => onChange("arquivo", evento.target.files?.[0] || null)}
+                className={`${CLASSE_CAMPO} file:mr-3 file:rounded-lg file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-accent`}
+              />
+              <p className="mt-1.5 text-xs text-fg-3">
+                {audio ? "Opcional. Deixe vazio para manter o arquivo atual." : "Até 50 MB. O arquivo será enviado ao armazenamento de áudio."}
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-col-reverse gap-2 border-t border-line-subtle pt-5 sm:flex-row sm:justify-end">
@@ -394,10 +440,12 @@ function ModalExclusaoAudio({ audio, erro, excluindo, onFechar, onConfirmar }) {
 
 const FORMULARIO_VAZIO = {
   titulo: "",
-  tituloOriginal: "",
   categoria: "",
   fonte: "",
   licenca: "",
+  licencaPersonalizada: "",
+  autor: "",
+  creditos: "",
   descricao: "",
   icone: "",
   arquivo: null,
@@ -521,30 +569,58 @@ export default function Audios() {
 
   async function salvarAudio(evento) {
     evento.preventDefault();
-    setSalvando(true);
     setErroFormulario("");
 
+    if (!formulario.titulo.trim()) {
+      setErroFormulario("Informe o título do áudio.");
+      return;
+    }
+    if (!formulario.categoria) {
+      setErroFormulario("Selecione uma categoria para o áudio.");
+      return;
+    }
+    if (!audioEditando && !formulario.arquivo) {
+      setErroFormulario("Selecione o arquivo de áudio.");
+      return;
+    }
+    const manterFonteLegada = audioEditando && fonteLegadaPreservada(audioEditando.fonte, formulario.fonte);
+    if (!validarFonteAudio(formulario.fonte) && !manterFonteLegada) {
+      setErroFormulario("Informe uma URL válida iniciada por http:// ou https://, ou deixe a fonte vazia.");
+      return;
+    }
+
+    setSalvando(true);
+
+    const licenca = formulario.licenca === "__outra__"
+      ? formulario.licencaPersonalizada.trim()
+      : formulario.licenca;
     const metadados = {
       titulo: formulario.titulo.trim(),
-      tituloOriginal: formulario.tituloOriginal.trim(),
       categoria: formulario.categoria,
-      fonte: formulario.fonte.trim(),
-      licenca: formulario.licenca.trim(),
+      fonte: formulario.fonte.trim() || null,
+      licenca: licenca || null,
+      autor: formulario.autor.trim() || null,
+      creditos: formulario.creditos.trim() || null,
+      descricao: formulario.descricao.trim() || null,
       icone: formulario.icone || null,
     };
-    const descricao = formulario.descricao.trim();
-    if (descricao) metadados.descricao = descricao;
-    else if (audioEditando) metadados.descricao = null;
+    if (manterFonteLegada) delete metadados.fonte;
 
     try {
       if (audioEditando) {
         await audioService.atualizarAudio(token, audioEditando.idAudio, metadados);
+        if (formulario.arquivo) {
+          try {
+            await audioService.substituirArquivoAudio(token, audioEditando.idAudio, formulario.arquivo);
+          } catch (falha) {
+            throw new Error(
+              `Os metadados foram salvos, mas não foi possível substituir o arquivo: ${falha.message}`,
+              { cause: falha },
+            );
+          }
+        }
         setSucesso("Áudio atualizado com sucesso.");
       } else {
-        if (!formulario.arquivo) {
-          setErroFormulario("Selecione o arquivo do áudio.");
-          return;
-        }
         await audioService.criarAudio(token, metadados, formulario.arquivo);
         setSucesso("Áudio cadastrado com sucesso.");
       }

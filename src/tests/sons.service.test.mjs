@@ -8,13 +8,14 @@ test("listarAudios preserva o DTO real retornado por GET /audios", async () => {
       {
         idAudio: "audio-1",
         titulo: "Chuva",
-        tituloOriginal: "Rain",
         descricao: null,
         categoria: "Natureza",
         icone: "cloud-rain",
         arquivo: "https://cdn.example.test/chuva.mp3",
-        fonte: "Acervo",
+        fonte: "https://example.test/audio",
         licenca: "CC0",
+        autor: "Autor",
+        creditos: "Créditos",
       },
     ],
   };
@@ -100,10 +101,11 @@ test("audioService envia cadastro como multipart sem definir manualmente o bound
     const arquivo = new File(["dados de áudio"], "chuva.mp3", { type: "audio/mpeg" });
     const metadados = {
       titulo: "Chuva",
-      tituloOriginal: "Rain",
       categoria: "Natureza",
-      fonte: "Domínio público",
-      licenca: "CC0",
+      fonte: "https://freesound.org/s/123456/",
+      licenca: "CC BY 4.0",
+      autor: "SignatureSoundsOrg",
+      creditos: "Faixa por SignatureSoundsOrg — Freesound",
       icone: "cloud-rain",
     };
     const resposta = await audioService.criarAudio("jwt-admin", metadados, arquivo);
@@ -118,6 +120,35 @@ test("audioService envia cadastro como multipart sem definir manualmente o bound
     assert.deepEqual(JSON.parse(formulario.get("metadados")), metadados);
     assert.equal(formulario.get("arquivo").name, "chuva.mp3");
     assert.equal(resposta.audio.icone, "cloud-rain");
+    assert.equal(JSON.parse(formulario.get("metadados")).tituloOriginal, undefined);
+  } finally {
+    globalThis.fetch = respostaOriginal;
+  }
+});
+
+test("audioService substitui arquivo somente quando recebe novo arquivo", async () => {
+  const chamadas = [];
+  const respostaOriginal = globalThis.fetch;
+  globalThis.fetch = async (url, opcoes) => {
+    chamadas.push({ url, opcoes });
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => "application/json" },
+      json: async () => ({ audio: { idAudio: "audio-1" } }),
+    };
+  };
+
+  try {
+    const { audioService } = await import("../services/sons.service.js");
+    const arquivo = new File(["novo áudio"], "novo.mp3", { type: "audio/mpeg" });
+    await audioService.substituirArquivoAudio("jwt-admin", "audio-1", arquivo);
+    const { url, opcoes } = chamadas[0];
+    assert.equal(new URL(url).pathname, "/audios/audio-1/arquivo");
+    assert.equal(opcoes.method, "PUT");
+    assert.equal(opcoes.headers.Authorization, "Bearer jwt-admin");
+    assert.ok(opcoes.body instanceof FormData);
+    assert.equal(opcoes.body.get("arquivo").name, "novo.mp3");
   } finally {
     globalThis.fetch = respostaOriginal;
   }

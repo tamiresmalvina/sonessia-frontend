@@ -8,7 +8,7 @@ export const audioService = {
   /**
    * Lista todos os áudios cadastrados (público, sem autenticação).
    * Retorna DTOs com idAudio, titulo, descricao, categoria, icone, arquivo,
-   * tituloOriginal, fonte e licenca.
+   * fonte, licenca, autor e creditos.
    *
    * @returns {Promise<{ audios: Array }>}
    */
@@ -42,6 +42,16 @@ export const audioService = {
       method: "PATCH",
       headers: { Authorization: `Bearer ${tokenAcesso}` },
       body: JSON.stringify(metadados),
+    });
+  },
+
+  async substituirArquivoAudio(tokenAcesso, idAudio, arquivo) {
+    const formulario = new FormData();
+    formulario.append("arquivo", arquivo, arquivo.name);
+    return requisicaoApi(`/audios/${encodeURIComponent(idAudio)}/arquivo`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${tokenAcesso}` },
+      body: formulario,
     });
   },
 
