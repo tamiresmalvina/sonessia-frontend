@@ -35,7 +35,7 @@ export default function Header({
               type="button"
               aria-current={selecionada ? "page" : undefined}
               onClick={() => onMudarPagina(aba.id)}
-              className={`relative flex items-center whitespace-nowrap text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+              className={`relative flex cursor-pointer items-center whitespace-nowrap text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                 selecionada
                   ? "font-medium text-fg after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[image:linear-gradient(90deg,var(--accent),var(--indigo))] after:content-['']"
                   : "text-fg-3 hover:text-fg"
@@ -58,7 +58,7 @@ export default function Header({
             evento.preventDefault();
             onMudarPagina("sons");
           }}
-          className="flex items-center gap-2.5 rounded-sm text-[15px] font-semibold tracking-[-0.02em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="flex cursor-pointer items-center gap-2.5 rounded-sm text-[15px] font-semibold tracking-[-0.02em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           aria-label="Sonessia - página inicial"
         >
           <span
@@ -79,26 +79,16 @@ export default function Header({
         {renderizarNavegacao()}
 
         <div className="flex items-center justify-end gap-1 sm:gap-2">
-          {/* <button
-            type="button"
-            disabled
-            aria-label="Entrar — disponível em breve"
-            title="Disponível em breve"
-            className="hidden h-9 cursor-not-allowed items-center rounded-md px-3 text-sm text-fg-2 opacity-60 sm:inline-flex"
-          >
-            Entrar
-          </button> */}
-
           <Link
             to="/login"
-            className="hidden h-9 items-center rounded-md px-3 text-sm text-fg-2 transition-colors hover:text-fg sm:inline-flex"
+            className="hidden h-9 cursor-pointer items-center rounded-md px-3 text-sm text-fg-2 transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:inline-flex"
           >
             Entrar
           </Link>
 
           <Link
             to="/cadastro"
-            className="inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-[image:linear-gradient(100deg,#7656a8,#6474c8)] px-4 text-sm font-medium text-white transition-opacity hover:opacity-90"
+            className="inline-flex h-9 cursor-pointer items-center whitespace-nowrap rounded-lg bg-[image:linear-gradient(100deg,#7656a8,#6474c8)] px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             Criar conta
           </Link>
@@ -108,12 +98,12 @@ export default function Header({
             onClick={onAlternarTema}
             aria-label={temaEscuro ? "Ativar modo claro" : "Ativar modo escuro"}
             aria-pressed={temaEscuro}
-            className="grid size-10 place-items-center rounded-full text-icon-2 transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="grid size-10 cursor-pointer place-items-center rounded-full text-icon-2 transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             {temaEscuro ? (
-              <Sun size={18} strokeWidth={1.6} />
+              <Sun size={18} strokeWidth={1.6} aria-hidden="true" />
             ) : (
-              <Moon size={18} strokeWidth={1.6} />
+              <Moon size={18} strokeWidth={1.6} aria-hidden="true" />
             )}
           </button>
         </div>

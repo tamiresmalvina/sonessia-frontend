@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Save, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 
 import Header from "../components/Header";
 import FiltroCategorias from "../components/FiltroCategorias";
@@ -209,14 +209,17 @@ export default function Home() {
     () => filtrarPorCategoria(audios, filtroSons),
     [audios, filtroSons],
   );
+
   const ambientesVisiveis = useMemo(
     () => filtrarPorCategoria(ambientesPublicos, filtroAmbientes),
     [ambientesPublicos, filtroAmbientes],
   );
+
   const categoriasSonsVisiveis = useMemo(
     () => [...new Set(["Todos", ...categoriasAudio])],
     [categoriasAudio],
   );
+
   const categoriasAmbientesVisiveis = useMemo(
     () => [...new Set(["Todos", ...categoriasAmbiente])],
     [categoriasAmbiente],
@@ -267,11 +270,13 @@ export default function Home() {
             onSelecionar={setFiltroSons}
             rotulo="Filtrar sons por categoria"
           />
+
           {carregandoCategorias && (
             <p className="mt-3 text-center text-xs text-fg-3" role="status">
               Carregando categorias...
             </p>
           )}
+
           {erroCategorias && (
             <div
               className="mt-3 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-rose-700 dark:text-rose-300"
@@ -283,7 +288,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setVersaoCategorias((atual) => atual + 1)}
-                className="font-semibold underline underline-offset-2"
+                className="cursor-pointer font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 Tentar novamente
               </button>
@@ -304,6 +309,7 @@ export default function Home() {
               Carregando áudios...
             </p>
           )}
+
           {erroAudios && (
             <div
               className="mt-10 flex flex-wrap items-center justify-center gap-2 text-center text-sm text-rose-700 dark:text-rose-300"
@@ -313,12 +319,13 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setVersaoAudios((atual) => atual + 1)}
-                className="font-semibold underline underline-offset-2"
+                className="cursor-pointer font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 Tentar novamente
               </button>
             </div>
           )}
+
           {!carregandoAudios && !erroAudios && audiosVisiveis.length > 0 && (
             <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 sm:gap-x-10 lg:grid-cols-4 lg:gap-x-16 lg:gap-y-14">
               {audiosVisiveis.map((audio) => (
@@ -334,6 +341,7 @@ export default function Home() {
               ))}
             </ul>
           )}
+
           {!carregandoAudios && !erroAudios && audiosVisiveis.length === 0 && (
             <p className="mt-12 text-center text-sm text-fg-2">
               {audios.length === 0
@@ -347,19 +355,11 @@ export default function Home() {
               type="button"
               disabled={reprodutor.sonsAtivos === 0}
               onClick={limparComposicao}
-              className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm text-fg-2 transition-colors hover:bg-surface-hover hover:text-fg disabled:cursor-not-allowed disabled:text-fg-disabled disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              aria-label="Limpar composição de sons"
+              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-fg-2 transition-colors hover:bg-surface-hover hover:text-fg disabled:cursor-not-allowed disabled:text-fg-disabled disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <Trash2 size={15} strokeWidth={1.6} aria-hidden="true" />
               Limpar composição
-            </button>
-            <button
-              type="button"
-              disabled
-              title="Salvar ambientes será implementado em uma próxima etapa"
-              className="flex min-h-11 cursor-not-allowed items-center gap-2 rounded-[10px] bg-accent px-6 text-sm font-semibold text-on-accent opacity-60 lift"
-            >
-              <Save size={15} strokeWidth={1.8} aria-hidden="true" />
-              Salvar ambiente
             </button>
           </div>
         </main>
@@ -383,11 +383,13 @@ export default function Home() {
             onSelecionar={setFiltroAmbientes}
             rotulo="Filtrar ambientes por categoria"
           />
+
           {carregandoCategorias && (
             <p className="mt-3 text-center text-xs text-fg-3" role="status">
               Carregando categorias...
             </p>
           )}
+
           {erroCategorias && (
             <div
               className="mt-3 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-rose-700 dark:text-rose-300"
@@ -399,7 +401,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setVersaoCategorias((atual) => atual + 1)}
-                className="font-semibold underline underline-offset-2"
+                className="cursor-pointer font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 Tentar novamente
               </button>
@@ -411,6 +413,7 @@ export default function Home() {
               Carregando ambientes...
             </p>
           )}
+
           {erroAmbientes && (
             <div
               className="mt-10 flex flex-wrap items-center justify-center gap-2 text-center text-sm text-rose-700 dark:text-rose-300"
@@ -422,12 +425,13 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setVersaoAmbientes((atual) => atual + 1)}
-                className="font-semibold underline underline-offset-2"
+                className="cursor-pointer font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 Tentar novamente
               </button>
             </div>
           )}
+
           {!carregandoAmbientes && !erroAmbientes && (
             <>
               {ambientesVisiveis.length > 0 ? (
@@ -451,16 +455,6 @@ export default function Home() {
           )}
         </main>
       )}
-
-      <button
-        type="button"
-        disabled
-        aria-label="Ajuda — disponível em breve"
-        title="Ajuda disponível em breve"
-        className="lift fixed bottom-5 right-5 grid size-11 cursor-not-allowed place-items-center rounded-full border border-line-subtle bg-surface font-mono text-[14px] text-fg-2 opacity-70"
-      >
-        ?
-      </button>
     </div>
   );
 }

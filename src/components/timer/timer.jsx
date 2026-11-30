@@ -36,25 +36,31 @@ export function TimerControl({ timer }) {
       <button
         type="button"
         onClick={() => setAberto((atual) => !atual)}
-        aria-label="Abrir temporizador"
+        aria-label={ativo ? "Temporizador ativo" : "Abrir temporizador"}
         aria-expanded={aberto}
-        className={`player-side-control grid size-[52px] place-items-center rounded-full transition-all ${
+        aria-controls="timer-popover"
+        className={`player-side-control grid size-[52px] cursor-pointer place-items-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 ${
           aberto || ativo ? "is-active" : ""
         }`}
       >
-        <TimerIcon size={19} strokeWidth={1.6} />
+        <TimerIcon size={19} strokeWidth={1.6} aria-hidden="true" />
       </button>
 
       {aberto && (
         <>
           <button
             type="button"
-            aria-label="Fechar temporizador"
+            aria-label="Fechar configurações do temporizador"
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setAberto(false)}
           />
 
-          <div className="absolute left-1/2 top-[calc(100%+12px)] z-50 w-[min(356px,calc(100vw-32px))] -translate-x-1/2 rounded-xl border border-line bg-surface p-4 shadow-xl sm:w-[374px]">
+          <div
+            id="timer-popover"
+            role="dialog"
+            aria-label="Configurações do temporizador"
+            className="absolute left-1/2 top-[calc(100%+12px)] z-50 w-[min(356px,calc(100vw-32px))] -translate-x-1/2 rounded-xl border border-line bg-surface p-4 shadow-xl sm:w-[374px]"
+          >
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-[15px] font-medium text-fg">Temporizador</h3>
 
@@ -62,7 +68,7 @@ export function TimerControl({ timer }) {
                 <button
                   type="button"
                   onClick={() => timer.cancel()}
-                  className="text-xs text-danger hover:underline"
+                  className="cursor-pointer text-xs text-danger hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   Cancelar
                 </button>
@@ -75,9 +81,14 @@ export function TimerControl({ timer }) {
                   <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-fg-3">
                     Tempo restante
                   </p>
-                  <p className="mt-2 text-3xl font-light tabular-nums text-accent">
+
+                  <p
+                    className="mt-2 text-3xl font-light tabular-nums text-accent"
+                    aria-live="polite"
+                  >
                     {formatarTempo(timer.session.remaining)}
                   </p>
+
                   <p className="mt-2 text-xs text-fg-2">
                     {statusLabel(timer.session)}
                   </p>
@@ -89,14 +100,18 @@ export function TimerControl({ timer }) {
                     timer.cancel();
                     setAberto(false);
                   }}
-                  className="w-full rounded-[10px] bg-accent py-3 text-sm font-semibold text-on-accent"
+                  className="w-full cursor-pointer rounded-[10px] bg-accent py-3 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
                 >
                   Encerrar temporizador
                 </button>
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-3 rounded-xl bg-bg-2 p-1">
+                <div
+                  className="grid grid-cols-3 rounded-xl bg-bg-2 p-1"
+                  role="group"
+                  aria-label="Modo do temporizador"
+                >
                   {[
                     ["none", "Sem temporizador"],
                     ["end", "Encerrar depois"],
@@ -106,7 +121,8 @@ export function TimerControl({ timer }) {
                       key={valor}
                       type="button"
                       onClick={() => setModo(valor)}
-                      className={`rounded-lg px-1 py-2 text-xs transition-colors ${
+                      aria-pressed={modo === valor}
+                      className={`cursor-pointer rounded-lg px-1 py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                         modo === valor
                           ? "bg-accent text-on-accent shadow-sm"
                           : "text-fg-2 hover:text-fg"
@@ -134,7 +150,8 @@ export function TimerControl({ timer }) {
                             setDuracao(valor);
                             setPersonalizado(false);
                           }}
-                          className={`rounded-lg border py-2 text-xs ${
+                          aria-pressed={duracao === valor && !personalizado}
+                          className={`cursor-pointer rounded-lg border py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                             duracao === valor && !personalizado
                               ? "border-accent-soft bg-accent-soft text-accent"
                               : "border-line-subtle text-fg-2 hover:bg-surface-hover"
@@ -147,7 +164,8 @@ export function TimerControl({ timer }) {
                       <button
                         type="button"
                         onClick={() => setPersonalizado(true)}
-                        className={`col-span-2 rounded-lg border py-2 text-xs ${
+                        aria-pressed={personalizado}
+                        className={`col-span-2 cursor-pointer rounded-lg border py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                           personalizado
                             ? "border-accent-soft bg-accent-soft text-accent"
                             : "border-line-subtle text-fg-2 hover:bg-surface-hover"
@@ -167,9 +185,10 @@ export function TimerControl({ timer }) {
                             max="23"
                             value={horas}
                             onChange={(e) => setHoras(Number(e.target.value))}
-                            className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-fg"
+                            className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                           />
                         </label>
+
                         <label className="flex-1 text-xs text-fg-2">
                           Minutos
                           <input
@@ -178,7 +197,7 @@ export function TimerControl({ timer }) {
                             max="59"
                             value={minutos}
                             onChange={(e) => setMinutos(Number(e.target.value))}
-                            className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-fg"
+                            className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                           />
                         </label>
                       </div>
@@ -193,9 +212,10 @@ export function TimerControl({ timer }) {
                             min="1"
                             value={pausa}
                             onChange={(e) => setPausa(Number(e.target.value))}
-                            className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-fg"
+                            className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                           />
                         </label>
+
                         <label className="text-xs text-fg-2">
                           Quantidade de ciclos
                           <input
@@ -205,7 +225,7 @@ export function TimerControl({ timer }) {
                             onChange={(e) =>
                               setQuantidade(Number(e.target.value))
                             }
-                            className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-fg"
+                            className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                           />
                         </label>
                       </div>
@@ -220,7 +240,7 @@ export function TimerControl({ timer }) {
                     (personalizado && horas === 0 && minutos === 0)
                   }
                   onClick={iniciar}
-                  className="mt-4 w-full rounded-[10px] bg-accent py-3 text-sm font-semibold text-on-accent lift transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-4 w-full cursor-pointer rounded-[10px] bg-accent py-3 text-sm font-semibold text-on-accent lift transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Iniciar temporizador
                 </button>

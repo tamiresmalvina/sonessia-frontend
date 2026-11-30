@@ -363,9 +363,10 @@ export default function TelaPlayer() {
   }, [tempoSegundos]);
 
   const somMutado = volumeGeral === 0;
-  const indiceColecao = colecaoAtual?.ambientes.findIndex(
-    (item) => item.idAmbienteSonoro === ambiente?.idAmbienteSonoro,
-  ) ?? -1;
+  const indiceColecao =
+    colecaoAtual?.ambientes.findIndex(
+      (item) => item.idAmbienteSonoro === ambiente?.idAmbienteSonoro,
+    ) ?? -1;
   const emColecao = Boolean(colecaoAtual && indiceColecao >= 0);
 
   function navegarColecao(indice) {
@@ -373,7 +374,9 @@ export default function TelaPlayer() {
     if (!proximoAmbiente) return;
 
     setAmbiente(proximoAmbiente);
-    void tocarAmbiente(proximoAmbiente, { manterColecao: true }).catch(() => {});
+    void tocarAmbiente(proximoAmbiente, { manterColecao: true }).catch(
+      () => {},
+    );
   }
 
   function navegarVolta() {
@@ -483,7 +486,8 @@ export default function TelaPlayer() {
                   className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-2"
                   aria-live="polite"
                 >
-                  Ambiente {indiceColecao + 1} de {colecaoAtual.ambientes.length}
+                  Ambiente {indiceColecao + 1} de{" "}
+                  {colecaoAtual.ambientes.length}
                 </p>
                 <div
                   aria-hidden="true"
@@ -493,7 +497,9 @@ export default function TelaPlayer() {
                     <span
                       key={item.idAmbienteSonoro}
                       className={`h-1.5 rounded-full transition-all duration-200 ${
-                        indice === indiceColecao ? "w-6 bg-accent" : "w-1.5 bg-accent/50"
+                        indice === indiceColecao
+                          ? "w-6 bg-accent"
+                          : "w-1.5 bg-accent/50"
                       }`}
                     />
                   ))}
@@ -517,7 +523,9 @@ export default function TelaPlayer() {
             </p>
 
             {/* Controles Centrais */}
-            <div className={`relative mt-10 flex items-center justify-center ${emColecao ? "gap-1 sm:gap-6" : "gap-5 sm:gap-6"}`}>
+            <div
+              className={`relative mt-10 flex items-center justify-center ${emColecao ? "gap-1 sm:gap-6" : "gap-5 sm:gap-6"}`}
+            >
               {/* Botão de Temporizador */}
               <div className="relative">
                 <TimerControl timer={timer} />
@@ -708,17 +716,6 @@ export default function TelaPlayer() {
         aoFechar={() => setModalSonsAberto(false)}
         ambiente={ambiente}
       />
-
-      {/* Botão de Ajuda */}
-      <button
-        type="button"
-        disabled
-        aria-label="Ajuda — disponível em breve"
-        title="Ajuda disponível em breve"
-        className="lift fixed bottom-5 right-5 z-20 grid size-11 cursor-not-allowed place-items-center rounded-full border border-line-subtle bg-surface font-mono text-[14px] text-fg-2 opacity-70"
-      >
-        ?
-      </button>
     </div>
   );
 }

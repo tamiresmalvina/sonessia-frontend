@@ -21,7 +21,7 @@ export default function AmbienteCard({ ambiente, onReproduzir }) {
               src={ambiente.imagem}
               alt={ambiente.descricao || `Imagem de ${ambiente.nome}`}
               loading="lazy"
-              className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+              className="cursor-default size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
             />
           ) : (
             <div className="grid size-full place-items-center text-icon-muted">
@@ -39,8 +39,10 @@ export default function AmbienteCard({ ambiente, onReproduzir }) {
             }
           }}
           aria-label={`Reproduzir ambiente ${ambiente.nome}`}
-          title={audios.length === 0 ? "Este ambiente não possui áudios" : undefined}
-          className="absolute bottom-3 right-3 grid size-10 place-items-center rounded-full bg-[#F4F1FA] text-accent lift transition-transform hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          title={
+            audios.length === 0 ? "Este ambiente não possui áudios" : undefined
+          }
+          className="cursor-pointer absolute bottom-3 right-3 grid size-10 place-items-center rounded-full bg-[#F4F1FA] text-accent lift transition-transform hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           <Play
             size={15}
