@@ -252,13 +252,13 @@ export default function Home() {
       {pagina === "sons" ? (
         <main
           id="conteudo-principal"
-          className="mx-auto w-full max-w-[1120px] flex-1 px-5 pt-12 md:px-10 md:pt-16"
+          className="mx-auto w-full max-w-[1120px] flex-1 px-4 pt-9 sm:px-5 sm:pt-12 md:px-10 md:pt-16"
         >
           <div className="text-center">
-            <h1 className="text-[52px] font-light leading-none tracking-[-0.05em] md:text-[72px]">
+            <h1 className="text-[clamp(2.25rem,10vw,3.25rem)] font-light leading-[1.05] tracking-[-0.05em] md:text-[72px]">
               Experimente os sons
             </h1>
-            <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-fg-2">
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-fg-2 sm:mt-4 sm:text-[15px]">
               Explore, combine e personalize sons à sua maneira. Crie sua conta
               para aproveitar a experiência completa do Sonessia.
             </p>
@@ -327,7 +327,7 @@ export default function Home() {
           )}
 
           {!carregandoAudios && !erroAudios && audiosVisiveis.length > 0 && (
-            <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 sm:gap-x-10 lg:grid-cols-4 lg:gap-x-16 lg:gap-y-14">
+            <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 sm:mt-10 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-12 lg:grid-cols-4 lg:gap-x-16 lg:gap-y-14">
               {audiosVisiveis.map((audio) => (
                 <SomCard
                   key={audio.idAudio}
@@ -366,13 +366,13 @@ export default function Home() {
       ) : (
         <main
           id="conteudo-principal"
-          className="mx-auto w-full max-w-[1120px] flex-1 px-5 pb-24 pt-12 md:px-10 md:pt-16"
+          className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-24 pt-9 sm:px-5 sm:pt-12 md:px-10 md:pt-16"
         >
           <div className="text-center">
-            <h1 className="text-[52px] font-light leading-none tracking-[-0.05em] md:text-[72px]">
+            <h1 className="text-[clamp(2.25rem,10vw,3.25rem)] font-light leading-[1.05] tracking-[-0.05em] md:text-[72px]">
               Ambientes prontos
             </h1>
-            <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-fg-2">
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-fg-2 sm:mt-4 sm:text-[15px]">
               Combinações de sons criadas para diferentes momentos.
             </p>
           </div>
@@ -435,7 +435,7 @@ export default function Home() {
           {!carregandoAmbientes && !erroAmbientes && (
             <>
               {ambientesVisiveis.length > 0 ? (
-                <ul className="mt-14 grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-14">
+                <ul className="mt-10 grid grid-cols-1 gap-x-8 gap-y-9 sm:mt-14 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-3 lg:gap-y-14">
                   {ambientesVisiveis.map((ambiente) => (
                     <AmbienteCard
                       key={ambiente.idAmbienteSonoro}
