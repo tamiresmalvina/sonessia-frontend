@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { ambienteService } from "../services/sons.service.js";
 import { criarControladorReproducaoAudio } from "../services/reprodutor-audio.js";
+import { criarAmbienteAudioFalso } from "./helpers/audio-context-falso.mjs";
 
 function criarAudioFalso(url) {
   return {
@@ -36,6 +37,8 @@ function criarAudioFalso(url) {
     load() {},
   };
 }
+
+void criarAudioFalso;
 
 test("carregamento correto de ambiente personalizado via endpoint autenticado", async () => {
   const fetchOriginal = globalThis.fetch;
@@ -193,12 +196,8 @@ test("lógica unificada de busca encontra ambiente personalizado e plataforma se
 });
 
 test("fluxo do controlador: iniciar reprodução, pausar, retomar e encerrar reprodução", async () => {
-  const elementos = new Map();
-  const controlador = criarControladorReproducaoAudio((url) => {
-    const audio = criarAudioFalso(url);
-    elementos.set(url, audio);
-    return audio;
-  });
+  const ambienteAudio = criarAmbienteAudioFalso();
+  const controlador = criarControladorReproducaoAudio(ambienteAudio.opcoes);
 
   const audiosComposicao = [
     { idAudio: "audio-a", arquivo: "https://cdn.example.test/a.mp3", volume: 50 },
@@ -210,27 +209,26 @@ test("fluxo do controlador: iniciar reprodução, pausar, retomar e encerrar rep
   const snap1 = controlador.getSnapshot();
   assert.equal(snap1.tocando, true);
   assert.equal(snap1.sonsAtivos, 2);
-  assert.equal(elementos.get("https://cdn.example.test/a.mp3").paused, false);
-  assert.equal(elementos.get("https://cdn.example.test/b.mp3").paused, false);
+  assert.equal(ambienteAudio.fontes.length, 2);
 
   // 2. Pausar
   await controlador.reproduzirPausar();
   const snap2 = controlador.getSnapshot();
   assert.equal(snap2.tocando, false);
-  assert.equal(elementos.get("https://cdn.example.test/a.mp3").paused, true);
+  assert.equal(ambienteAudio.contexto.estado, "suspended");
 
   // 3. Retomar
   await controlador.reproduzirPausar();
   const snap3 = controlador.getSnapshot();
   assert.equal(snap3.tocando, true);
-  assert.equal(elementos.get("https://cdn.example.test/a.mp3").paused, false);
+  assert.equal(ambienteAudio.contexto.estado, "running");
 
   // 4. Encerrar reprodução (limpar tudo)
   controlador.limparTudo();
   const snap4 = controlador.getSnapshot();
   assert.equal(snap4.tocando, false);
   assert.equal(snap4.sonsAtivos, 0);
-  assert.equal(elementos.get("https://cdn.example.test/a.mp3").paused, true);
+  assert.ok(ambienteAudio.fontes.every((fonte) => fonte.parada !== null));
 
   // 5. Destruição
   controlador.destruir();

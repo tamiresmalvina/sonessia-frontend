@@ -12,6 +12,12 @@ Aplicação web da Sonessia para explorar e reproduzir ambientes sonoros, criar 
 
 O frontend chama a API diretamente pelo cliente central `src/services/api.js`. Não há proxy/BFF neste repositório.
 
+## Reprodução de áudio
+
+`src/services/reprodutor-audio.js` gerencia a reprodução simultânea com a Web Audio API. Cada arquivo é baixado e decodificado uma vez por faixa durante a vida do player; as repetições usam o buffer em memória. O crossfade padrão é de 2 segundos e pode ser ajustado pela opção `tempoCrossfade` do controlador. O volume individual é aplicado por faixa e o volume geral por um ganho mestre.
+
+Como a Web Audio API decodifica bytes obtidos por `fetch`, o host dos arquivos precisa permitir CORS para a origem do frontend. O navegador também precisa oferecer `AudioContext`/`webkitAudioContext`.
+
 ## Desenvolvimento local
 
 Requer Node.js compatível com as dependências instaladas e npm.

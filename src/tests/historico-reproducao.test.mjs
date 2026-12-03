@@ -4,21 +4,7 @@ import assert from "node:assert/strict";
 import { historicoReproducaoService } from "../services/historico-reproducao.service.js";
 import { iniciarReproducaoComHistorico } from "../services/iniciar-reproducao-com-historico.js";
 import { criarControladorReproducaoAudio } from "../services/reprodutor-audio.js";
-
-function criarAudioFalso(url) {
-  return {
-    url,
-    paused: true,
-    readyState: 1,
-    volume: 1,
-    async play() { this.paused = false; },
-    pause() { this.paused = true; },
-    addEventListener() {},
-    removeEventListener() {},
-    removeAttribute() {},
-    load() {},
-  };
-}
+import { criarAmbienteAudioFalso } from "./helpers/audio-context-falso.mjs";
 
 function criarOpcoes(iniciar, substituir = {}) {
   return {
@@ -65,7 +51,7 @@ test("não registra quando a composição falha", async () => {
 });
 
 test("pausar e retomar não registram de novo, e trocar de ambiente registra o novo", async () => {
-  const controlador = criarControladorReproducaoAudio(criarAudioFalso);
+  const controlador = criarControladorReproducaoAudio(criarAmbienteAudioFalso().opcoes);
   const chamadasRegistro = [];
   const opcoes = (idAmbienteSonoro, audios) => criarOpcoes(
     () => controlador.reproduzirComposicao(audios),
