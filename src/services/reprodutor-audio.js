@@ -393,14 +393,21 @@ export function criarControladorReproducaoAudio(opcoes = {}) {
     return iniciarAtivos();
   }
 
-  function limparTudo() {
+  // Encerra a sessão atual, preservando a composição, os volumes e os buffers
+  // para que o mesmo controlador possa iniciar uma nova reprodução.
+  function pararReproducao() {
     operacao += 1;
     pararAgendamento();
     elementos.forEach((registro) => pararFontes(registro));
-    volumes = Object.fromEntries([...elementos.keys()].map((idAudio) => [idAudio, 0]));
     tocando = false;
     erroReproducao = "";
     void contexto?.suspend();
+    publicar();
+  }
+
+  function limparTudo() {
+    pararReproducao();
+    volumes = Object.fromEntries([...elementos.keys()].map((idAudio) => [idAudio, 0]));
     publicar();
   }
 
@@ -431,6 +438,7 @@ export function criarControladorReproducaoAudio(opcoes = {}) {
     reproduzirComposicao,
     definirVolume,
     definirVolumeGeral,
+    pararReproducao,
     limparTudo,
     destruir,
   };

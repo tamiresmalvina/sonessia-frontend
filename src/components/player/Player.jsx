@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pause, Play, Volume1, Volume2, VolumeX } from "lucide-react";
 import { TimerControl } from "../timer/timer";
 import { statusLabel, useSessionTimer } from "../timer/useSessionTimer.js";
@@ -20,17 +20,25 @@ export default function Player({
   sonsAtivos,
   erroReproducao,
   onReproduzirPausar,
+  onParar,
   onVolumeGeral,
 }) {
   const [volumeAberto, setVolumeAberto] = useState(false);
   const volumeRef = useRef(null);
 
-  const finalizar = useCallback(() => {
-    if (tocando) void onReproduzirPausar();
-  }, [onReproduzirPausar, tocando]);
-
-  const timer = useSessionTimer(tocando, finalizar);
+  const timer = useSessionTimer(tocando, {
+    onPause: onReproduzirPausar,
+    onResume: onReproduzirPausar,
+    onFinish: onParar,
+  });
   const somMutado = volumeGeral === 0;
+  const { session: timerSession, cancel: cancelarTimer } = timer;
+
+  useEffect(() => {
+    if (sonsAtivos === 0 && timerSession && !timerSession.completed) {
+      cancelarTimer();
+    }
+  }, [sonsAtivos, timerSession, cancelarTimer]);
 
   useEffect(() => {
     function fecharAoClicarFora(evento) {
@@ -54,7 +62,13 @@ export default function Player({
     };
   }, []);
 
-  if (sonsAtivos === 0) return null;
+  if (sonsAtivos === 0) {
+    return timer.session?.completed ? (
+      <p className="mt-4 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-accent" role="status">
+        {statusLabel(timer.session)}
+      </p>
+    ) : null;
+  }
 
   return (
     <section

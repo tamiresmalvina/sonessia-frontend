@@ -301,6 +301,7 @@ export default function Home() {
             sonsAtivos={reprodutor.sonsAtivos}
             erroReproducao={reprodutor.erroReproducao}
             onReproduzirPausar={reprodutor.reproduzirPausar}
+            onParar={reprodutor.pararReproducao}
             onVolumeGeral={reprodutor.definirVolumeGeral}
           />
 

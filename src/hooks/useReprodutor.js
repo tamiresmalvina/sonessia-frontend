@@ -19,6 +19,7 @@ export function useReprodutor() {
     reproduzirComposicao: controlador.reproduzirComposicao,
     definirVolume: controlador.definirVolume,
     definirVolumeGeral: controlador.definirVolumeGeral,
+    pararReproducao: controlador.pararReproducao,
     limparTudo: controlador.limparTudo,
   };
 }

@@ -111,6 +111,31 @@ test("zerar volume, parar e remover uma faixa encerram suas fontes", async () =>
   reprodutor.destruir();
 });
 
+test("encerrar uma sessão preserva a composição e permite reproduzir novamente", async () => {
+  const { reprodutor, fontes, contexto } = criarTesteReprodutor();
+  reprodutor.sincronizarAudios([
+    { idAudio: "chuva", arquivo: "https://cdn.test/chuva.mp3" },
+    { idAudio: "vento", arquivo: "https://cdn.test/vento.mp3" },
+  ]);
+  await reprodutor.definirVolume("chuva", 35);
+  await reprodutor.definirVolume("vento", 72);
+  await reprodutor.reproduzirPausar();
+  assert.equal(fontes.length, 2);
+
+  reprodutor.pararReproducao();
+  assert.equal(reprodutor.getSnapshot().tocando, false);
+  assert.equal(reprodutor.getSnapshot().sonsAtivos, 2);
+  assert.deepEqual(reprodutor.getSnapshot().volumes, { chuva: 35, vento: 72 });
+  assert.ok(fontes.every((fonte) => fonte.parada !== null));
+  assert.equal(contexto.estado, "suspended");
+
+  assert.equal(await reprodutor.reproduzirPausar(), true);
+  assert.equal(reprodutor.getSnapshot().tocando, true);
+  assert.equal(fontes.length, 4);
+  assert.deepEqual(reprodutor.getSnapshot().volumes, { chuva: 35, vento: 72 });
+  reprodutor.destruir();
+});
+
 test("mostra erro quando o carregamento do buffer falha", async () => {
   const ambiente = criarAmbienteAudioFalso();
   ambiente.opcoes.buscarAudio = async () => ({ ok: false, arrayBuffer: async () => new ArrayBuffer(0) });

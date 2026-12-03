@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Timer as TimerIcon } from "lucide-react";
-import { formatarTempo, statusLabel } from "./useSessionTimer.js";
+import { criarConfiguracaoTemporizador, estadoPainelTimer, formatarTempo, statusLabel } from "./useSessionTimer.js";
 
 export function TimerControl({ timer }) {
   const [aberto, setAberto] = useState(false);
@@ -12,20 +12,20 @@ export function TimerControl({ timer }) {
   const [pausa, setPausa] = useState(5);
   const [quantidade, setQuantidade] = useState(3);
 
-  const ativo = Boolean(timer.session);
+  const painel = estadoPainelTimer(timer.session);
+  const concluido = painel.state === "completed";
+  const ativo = painel.state === "running";
 
   function iniciar() {
-    const config = {
+    const config = criarConfiguracaoTemporizador({
       mode: modo,
-    };
-
-    if (modo === "end") {
-      config.total = personalizado ? horas * 3600 + minutos * 60 : duracao * 60;
-    } else {
-      config.play = duracao * 60;
-      config.pause = pausa * 60;
-      config.count = quantidade;
-    }
+      durationMinutes: duracao,
+      personalizado,
+      horas,
+      minutos,
+      pausaMinutos: pausa,
+      quantidade,
+    });
 
     timer.start(config);
     setAberto(false);
@@ -64,18 +64,31 @@ export function TimerControl({ timer }) {
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-[15px] font-medium text-fg">Temporizador</h3>
 
-              {ativo && (
-                <button
-                  type="button"
-                  onClick={() => timer.cancel()}
-                  className="cursor-pointer text-xs text-danger hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                >
-                  Cancelar
-                </button>
-              )}
             </div>
 
-            {ativo ? (
+            {concluido ? (
+              <div className="space-y-4">
+                <div className="rounded-lg bg-accent-soft p-4 text-center">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-fg-3">
+                    Tempo restante
+                  </p>
+                  <p className="mt-2 text-3xl font-light tabular-nums text-accent" aria-live="polite">
+                    {formatarTempo(0)}
+                  </p>
+                  <p className="mt-2 text-xs text-fg-2">{statusLabel(timer.session)}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    timer.cancel();
+                    setAberto(false);
+                  }}
+                  className="w-full cursor-pointer rounded-[10px] bg-accent py-3 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  Concluído
+                </button>
+              </div>
+            ) : ativo ? (
               <div className="space-y-4">
                 <div className="rounded-lg bg-accent-soft p-4 text-center">
                   <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-fg-3">
@@ -86,7 +99,7 @@ export function TimerControl({ timer }) {
                     className="mt-2 text-3xl font-light tabular-nums text-accent"
                     aria-live="polite"
                   >
-                    {formatarTempo(timer.session.remaining)}
+                    {formatarTempo(painel.remaining)}
                   </p>
 
                   <p className="mt-2 text-xs text-fg-2">
@@ -102,7 +115,7 @@ export function TimerControl({ timer }) {
                   }}
                   className="w-full cursor-pointer rounded-[10px] bg-accent py-3 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
                 >
-                  Encerrar temporizador
+                  {painel.action}
                 </button>
               </div>
             ) : (

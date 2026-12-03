@@ -48,11 +48,15 @@ export function PlayerProvider({ children }) {
   }, [estado.tocando]);
 
   // Temporizador de sessão integrado
-  const finalizarTimer = useCallback(() => {
-    if (estado.tocando) void controlador.reproduzirPausar();
-  }, [controlador, estado.tocando]);
+  const timer = useSessionTimer(estado.tocando, {
+    onPause: () => controlador.reproduzirPausar(),
+    onResume: () => controlador.reproduzirPausar(),
+    onFinish: () => controlador.pararReproducao(),
+  });
 
-  const timer = useSessionTimer(estado.tocando, finalizarTimer);
+  const reproduzirPausar = useCallback(() => {
+    return controlador.reproduzirPausar();
+  }, [controlador]);
 
   // Destruição segura ao desmontar a aplicação
   useEffect(() => () => controlador.destruir(), [controlador]);
@@ -194,11 +198,12 @@ export function PlayerProvider({ children }) {
       sonsAtivos: estado.sonsAtivos,
       tocarAmbiente,
       iniciarColecao,
-      reproduzirPausar: controlador.reproduzirPausar,
+      reproduzirPausar,
       definirVolume: controlador.definirVolume,
       definirVolumeGeral: controlador.definirVolumeGeral,
       encerrarReproducao,
       limparTudo: controlador.limparTudo,
+      pararReproducao: controlador.pararReproducao,
       controlador,
     }),
     [
@@ -212,6 +217,7 @@ export function PlayerProvider({ children }) {
       tocarAmbiente,
       iniciarColecao,
       controlador,
+      reproduzirPausar,
       encerrarReproducao,
     ],
   );
