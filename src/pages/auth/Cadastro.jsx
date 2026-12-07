@@ -3,9 +3,7 @@ import { useNavigate, Navigate, Link } from "react-router-dom";
 import { useAuth } from "../../contexts/useAuth.js";
 import { authService } from "../../services/auth.service.js";
 import { SonessiaLogo } from "../../components/auth/SonessiaLogo.jsx";
-import {
-  PainelVisualSonoro,
-} from "../../components/auth/PainelVisualSonoro.jsx";
+import { PainelVisualSonoro } from "../../components/auth/PainelVisualSonoro.jsx";
 import { PAINEL_CADASTRO_CONFIG } from "../../components/auth/painel-visual-sonoro.config.js";
 import {
   validarIdade,
@@ -18,6 +16,7 @@ export default function Cadastro() {
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
+  const [dataNascimentoEmEdicao, setDataNascimentoEmEdicao] = useState(false);
   const [dataNascimento, setDataNascimento] = useState("");
   const [dataNascimentoTocou, setDataNascimentoTocou] = useState(false);
   const [senha, setSenha] = useState("");
@@ -206,13 +205,13 @@ export default function Cadastro() {
                 htmlFor="nome"
                 className="mb-1.5 block text-sm font-medium text-fg"
               >
-                Nome completo
+                Nome
               </label>
               <input
                 id="nome"
                 type="text"
                 autoComplete="name"
-                placeholder="Seu nome completo"
+                placeholder="Como você deseja ser chamado"
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 disabled={submetendo}
@@ -260,17 +259,29 @@ export default function Cadastro() {
                   setDataNascimento(e.target.value);
                   setDataNascimentoTocou(true);
                 }}
-                onBlur={() => setDataNascimentoTocou(true)}
+                onFocus={() => setDataNascimentoEmEdicao(true)}
+                onBlur={() => {
+                  setDataNascimentoTocou(true);
+                  setDataNascimentoEmEdicao(false);
+                }}
                 disabled={submetendo}
                 required
                 aria-invalid={mostrarErroIdade}
                 aria-describedby={
                   mostrarErroIdade ? "erro-idade" : "ajuda-idade"
                 }
-                className={`w-full rounded-xl px-4 py-3 text-base transition-all placeholder:text-fg-disabled focus:outline-none disabled:cursor-not-allowed disabled:bg-bg-2 ${
+                className={`w-full rounded-xl px-4 py-3 text-base transition-all focus:outline-none disabled:cursor-not-allowed disabled:bg-bg-2 ${
                   mostrarErroIdade
-                    ? "border border-rose-400 bg-rose-50/20 text-fg focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 dark:border-rose-800"
-                    : "border border-line bg-surface text-fg focus:border-focus focus:ring-2 focus:ring-focus/20"
+                    ? `border border-rose-400 bg-rose-50/20 ${
+                        dataNascimento || dataNascimentoEmEdicao
+                          ? "text-fg"
+                          : "text-fg-disabled"
+                      } focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 dark:border-rose-800`
+                    : `border border-line bg-surface ${
+                        dataNascimento || dataNascimentoEmEdicao
+                          ? "text-fg"
+                          : "text-fg-disabled"
+                      } focus:border-focus focus:ring-2 focus:ring-focus/20`
                 }`}
               />
 
@@ -372,7 +383,8 @@ export default function Cadastro() {
                 </button>
               </div>
               <p className="mt-1 text-xs text-fg-3">
-                Mínimo 8 caracteres, com maiúsculas, minúsculas, números e símbolos.
+                Mínimo 8 caracteres, com maiúsculas, minúsculas, números e
+                símbolos.
               </p>
             </div>
 
