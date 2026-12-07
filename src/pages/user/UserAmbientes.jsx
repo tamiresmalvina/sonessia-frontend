@@ -15,7 +15,7 @@ import {
 import { useAuth } from "../../contexts/useAuth.js";
 import { usePlayer } from "../../contexts/usePlayer.js";
 import { ambienteService } from "../../services/sons.service.js";
-import ModalNovoAmbiente from "../../components/user/ModalNovoAmbiente.jsx";
+import ModalAmbienteComposer from "../../components/ModalAmbienteComposer.jsx";
 import MenuAcoesCard from "../../components/user/MenuAcoesCard.jsx";
 import ModalConfirmarExclusao from "../../components/user/ModalConfirmarExclusao.jsx";
 import { lerComandoHomeAmbientes } from "../../utils/comando-home-ambientes.js";
@@ -630,7 +630,7 @@ export default function UserAmbientes() {
 
     {/* Modal para criar ou editar ambiente */}
     {modalAberto && (
-      <ModalNovoAmbiente
+      <ModalAmbienteComposer
         key={ambienteParaEditar?.idAmbienteSonoro || "novo"}
         token={token}
         ambienteParaEditar={ambienteParaEditar}

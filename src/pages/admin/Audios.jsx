@@ -18,20 +18,10 @@ import {
   OPCOES_ICONE_AUDIO,
   obterComponenteIconeAudio,
 } from "../../data/icones-audio.js";
+import { OPCOES_LICENCA } from "../../data/licencas.js";
 
 const CLASSE_CAMPO =
   "w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-fg placeholder:text-fg-disabled transition-all focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/20";
-
-const OPCOES_LICENCA = [
-  ["CC0 1.0", "CC0 1.0 — Domínio público"],
-  ["CC BY 4.0", "CC BY 4.0 — Atribuição"],
-  ["CC BY-SA 4.0", "CC BY-SA 4.0 — Atribuição + Compartilhamento pela mesma licença"],
-  ["CC BY-NC 4.0", "CC BY-NC 4.0 — Atribuição + Uso não comercial"],
-  ["CC BY-NC-SA 4.0", "CC BY-NC-SA 4.0 — Atribuição + Uso não comercial + Compartilhamento pela mesma licença"],
-  ["CC BY-ND 4.0", "CC BY-ND 4.0 — Atribuição + Sem adaptações"],
-  ["CC BY-NC-ND 4.0", "CC BY-NC-ND 4.0 — Atribuição + Uso não comercial + Sem adaptações"],
-  ["Licença comercial / própria", "Licença comercial / própria"],
-];
 
 function Alerta({ tipo, mensagem, onFechar }) {
   if (!mensagem) return null;

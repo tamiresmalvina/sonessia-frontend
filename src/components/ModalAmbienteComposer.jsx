@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback, createElement } from "react";
 import { X, Upload, Trash2, CircleAlert, ImageIcon, Check } from "lucide-react";
-import { audioService, ambienteService } from "../../services/sons.service.js";
-import { categoriasService } from "../../services/categorias.service.js";
-import { obterComponenteIconeAudio } from "../../data/icones-audio.js";
-import { obterCorCategoria } from "../../utils/cor-categoria.js";
-import { useReprodutor } from "../../hooks/useReprodutor.js";
-import { usePlayer } from "../../contexts/usePlayer.js";
+import { audioService, ambienteService } from "../services/sons.service.js";
+import { categoriasService } from "../services/categorias.service.js";
+import { obterComponenteIconeAudio } from "../data/icones-audio.js";
+import { obterCorCategoria } from "../utils/cor-categoria.js";
+import { useReprodutor } from "../hooks/useReprodutor.js";
+import { usePlayer } from "../contexts/usePlayer.js";
+import { OPCOES_LICENCA, OPCAO_OUTRA_LICENCA } from "../data/licencas.js";
 
 /* ─── Constantes ────────────────────────────────────────────────── */
 const TAMANHO_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -72,19 +73,29 @@ function SliderVolume({ idAudio, titulo, volume, icone, categoria, onChange }) {
 }
 
 /* ─── Componente principal ──────────────────────────────────────── */
-export default function ModalNovoAmbiente({
+export default function ModalAmbienteComposer({
   token,
   ambienteParaEditar = null,
+  contexto = "usuario",
+  salvandoExterno = false,
+  erroExterno = "",
+  onSalvarAdmin,
   onFechar,
   onCriado,
   onSalvo,
 }) {
   const isEdicao = Boolean(ambienteParaEditar);
+  const isAdmin = contexto === "admin";
 
   /* ── Form state ── */
   const [nome, setNome] = useState(() => ambienteParaEditar?.nome || "");
   const [descricao, setDescricao] = useState(() => ambienteParaEditar?.descricao || "");
   const [idCategoria, setIdCategoria] = useState(() => ambienteParaEditar?.idCategoria || "");
+  const [publicado, setPublicado] = useState(() => Boolean(ambienteParaEditar?.publicado));
+  const [autorImagem, setAutorImagem] = useState(() => ambienteParaEditar?.autorImagem || "");
+  const [fonteImagem, setFonteImagem] = useState(() => ambienteParaEditar?.fonteImagem || "");
+  const [licencaImagem, setLicencaImagem] = useState(() => ambienteParaEditar?.licencaImagem || "");
+  const [imagemRemovida, setImagemRemovida] = useState(false);
   const [categoriasAmbiente, setCategoriasAmbiente] = useState([]);
 
   /* ── Imagem ── */
@@ -103,6 +114,7 @@ export default function ModalNovoAmbiente({
   const [salvando, setSalvando] = useState(false);
   const [erroGeral, setErroGeral] = useState(null);
   const [erroNome, setErroNome] = useState(null);
+  const enviando = salvando || salvandoExterno;
 
   /* ── Reprodução e Preview de Áudio em tempo real ── */
   const reprodutor = useReprodutor();
@@ -140,7 +152,9 @@ export default function ModalNovoAmbiente({
       }
 
       if (resCategorias.status === "fulfilled") {
-        const nomes = (resCategorias.value?.categorias ?? []).map((c) => c.nome);
+        const nomes = (resCategorias.value?.categorias ?? [])
+          .filter((categoria) => !isAdmin || categoria.ativa)
+          .map((c) => c.nome);
         setCategorias(["Todos", ...nomes]);
       } else {
         setCategorias(["Todos"]);
@@ -160,25 +174,25 @@ export default function ModalNovoAmbiente({
     return () => {
       ativo = false;
     };
-  }, [token, sincronizarAudios, definirVolume, ambienteParaEditar]);
+  }, [token, sincronizarAudios, definirVolume, ambienteParaEditar, isAdmin]);
 
   /* ── Fechar modal parando áudios ── */
   const fecharModal = useCallback(() => {
-    if (salvando) return;
+    if (salvando || salvandoExterno) return;
     reprodutor.limparTudo();
     onFechar();
-  }, [salvando, onFechar, reprodutor]);
+  }, [salvando, salvandoExterno, onFechar, reprodutor]);
 
   /* ── Fechar com Escape ── */
   useEffect(() => {
     function handleKeyDown(e) {
-      if (e.key === "Escape" && !salvando) {
+      if (e.key === "Escape" && !salvando && !salvandoExterno) {
         fecharModal();
       }
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [salvando, fecharModal]);
+  }, [salvando, salvandoExterno, fecharModal]);
 
   /* ── Handlers de imagem ── */
   function handleArquivoImagem(arquivo) {
@@ -194,6 +208,7 @@ export default function ModalNovoAmbiente({
     }
     setArquivoImagem(arquivo);
     setPreviewImagem(URL.createObjectURL(arquivo));
+    setImagemRemovida(false);
   }
 
   function handleDropImagem(e) {
@@ -277,6 +292,37 @@ export default function ModalNovoAmbiente({
       return;
     }
 
+    if (isAdmin) {
+      const fonte = fonteImagem.trim();
+      if (fonte) {
+        try {
+          const url = new URL(fonte);
+          if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error();
+        } catch {
+          setErroGeral("A fonte da imagem deve ser uma URL HTTP ou HTTPS válida.");
+          return;
+        }
+      }
+      try {
+        const salvo = await onSalvarAdmin?.({
+          nome: nomeTrimado,
+          descricao: descricao.trim() || null,
+          idCategoria,
+          audios: composicao,
+          autorImagem: autorImagem.trim() || null,
+          fonteImagem: fonte || null,
+          licencaImagem: licencaImagem || null,
+          publicado,
+          removerImagem: imagemRemovida,
+        }, arquivoImagem);
+        if (salvo === false) return;
+        reprodutor.limparTudo();
+      } catch (err) {
+        setErroGeral(err.message || "Não foi possível salvar o ambiente pronto.");
+      }
+      return;
+    }
+
     setSalvando(true);
     try {
       const dados = {
@@ -316,7 +362,7 @@ export default function ModalNovoAmbiente({
     <div
       className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={() => {
-        if (!salvando) fecharModal();
+        if (!enviando) fecharModal();
       }}
     >
       <section
@@ -333,17 +379,17 @@ export default function ModalNovoAmbiente({
               id="titulo-novo-ambiente"
               className="text-[22px] font-light leading-tight tracking-[-0.03em]"
             >
-              {isEdicao ? "Editar ambiente" : "Novo ambiente"}
+              {isAdmin ? (isEdicao ? "Editar ambiente pronto" : "Novo ambiente pronto") : (isEdicao ? "Editar ambiente" : "Novo ambiente")}
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-fg-2">
-              Combine sons, ajuste o volume de cada um e escolha uma capa.
+              {isAdmin ? "Combine sons, ajuste os volumes e configure a capa do ambiente pronto." : "Combine sons, ajuste o volume de cada um e escolha uma capa."}
             </p>
           </div>
 
           <button
             type="button"
             onClick={fecharModal}
-            disabled={salvando}
+            disabled={enviando}
             aria-label="Fechar"
             className="grid size-10 shrink-0 place-items-center rounded-full text-icon-2 transition-colors hover:bg-surface-hover hover:text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg -mr-2 -mt-1 disabled:opacity-50"
           >
@@ -355,13 +401,13 @@ export default function ModalNovoAmbiente({
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-2">
           <form id="form-novo-ambiente" onSubmit={handleSubmit} noValidate>
             {/* Erro geral */}
-            {erroGeral && (
+            {(erroGeral || erroExterno) && (
               <div
                 role="alert"
                 className="mb-4 flex items-start gap-2.5 rounded-lg border border-line-subtle bg-danger-soft p-3 text-xs leading-relaxed text-danger"
               >
                 <CircleAlert size={16} className="mt-0.5 shrink-0" />
-                <span>{erroGeral}</span>
+                <span>{erroGeral || erroExterno}</span>
               </div>
             )}
 
@@ -392,20 +438,18 @@ export default function ModalNovoAmbiente({
                 <label htmlFor="amb-descricao" className="user-field-label mb-0">
                   Descrição <span className="font-normal text-fg-3">(opcional)</span>
                 </label>
-                <span className="font-mono text-xs tabular-nums text-fg-3">
-                  {descricao.length}/{LIMITE_DESCRICAO}
-                </span>
+                {isAdmin && <span className="font-mono text-xs tabular-nums text-fg-3">{descricao.length}/1000</span>}
               </div>
               <textarea
                 id="amb-descricao"
                 value={descricao}
-                onChange={(e) => setDescricao(e.target.value.slice(0, LIMITE_DESCRICAO))}
+                onChange={(e) => setDescricao(e.target.value.slice(0, isAdmin ? 1000 : LIMITE_DESCRICAO))}
                 rows={3}
                 placeholder=""
                 className="user-textarea min-h-[88px]"
               />
               <p className="user-field-hint">
-                Uma frase curta para lembrar quando usar este ambiente.
+                {isAdmin ? "Descrição opcional do ambiente pronto." : "Uma frase curta para lembrar quando usar este ambiente."}
               </p>
             </div>
 
@@ -434,7 +478,7 @@ export default function ModalNovoAmbiente({
             <div className="mb-6">
               <span className="user-field-label block">Capa</span>
 
-              {previewImagem ? (
+              {previewImagem && !imagemRemovida ? (
                 /* Preview da imagem selecionada */
                 <div className="relative w-full overflow-hidden rounded-xl border border-line-subtle">
                   <img
@@ -453,7 +497,10 @@ export default function ModalNovoAmbiente({
                     </button>
                     <button
                       type="button"
-                      onClick={removerImagem}
+                      onClick={() => {
+                        removerImagem();
+                        if (isAdmin && isEdicao) setImagemRemovida(true);
+                      }}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-black/60 px-3 py-1.5 text-xs font-medium text-white hover:bg-black/80 backdrop-blur-sm transition-colors"
                     >
                       <Trash2 size={13} />
@@ -488,6 +535,31 @@ export default function ModalNovoAmbiente({
 
               {erroImagem && <p className="user-field-error">{erroImagem}</p>}
             </div>
+
+            {isAdmin && (
+              <fieldset className="mb-6 rounded-xl border border-line-subtle p-4">
+                <legend className="px-1 text-sm font-medium text-fg">Créditos da imagem <span className="font-normal text-fg-3">(opcionais)</span></legend>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="ambiente-autor-imagem" className="user-field-label">Autor</label>
+                    <input id="ambiente-autor-imagem" value={autorImagem} onChange={(e) => setAutorImagem(e.target.value)} maxLength={255} className="user-input" />
+                  </div>
+                  <div>
+                    <label htmlFor="ambiente-fonte-imagem" className="user-field-label">Fonte</label>
+                    <input id="ambiente-fonte-imagem" type="url" inputMode="url" placeholder="https://…" value={fonteImagem} onChange={(e) => setFonteImagem(e.target.value)} maxLength={2048} className="user-input" />
+                    <p className="user-field-hint">Link para a página original da imagem (HTTP ou HTTPS).</p>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label htmlFor="ambiente-licenca-imagem" className="user-field-label">Licença</label>
+                    <select id="ambiente-licenca-imagem" value={licencaImagem} onChange={(e) => setLicencaImagem(e.target.value)} className="user-input">
+                      <option value="">Selecione uma licença (opcional)</option>
+                      {OPCOES_LICENCA.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
+                      <option value={OPCAO_OUTRA_LICENCA[0]}>{OPCAO_OUTRA_LICENCA[1]}</option>
+                    </select>
+                  </div>
+                </div>
+              </fieldset>
+            )}
 
             {/* ── Sons ── */}
             <div className="mb-4">
@@ -558,6 +630,12 @@ export default function ModalNovoAmbiente({
                 </div>
               )}
             </div>
+            {isAdmin && !isEdicao && (
+              <label className="mb-4 flex items-center gap-3 text-sm text-fg-2">
+                <input type="checkbox" checked={publicado} onChange={(e) => setPublicado(e.target.checked)} className="size-4 accent-accent" />
+                Publicar imediatamente
+              </label>
+            )}
           </form>
         </div>
 
@@ -575,10 +653,10 @@ export default function ModalNovoAmbiente({
           <button
             type="submit"
             form="form-novo-ambiente"
-            disabled={salvando || composicao.length === 0 || !nome.trim()}
+            disabled={enviando || composicao.length === 0 || !nome.trim()}
             className="user-button user-button-primary user-button-md lift disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {salvando ? (
+            {enviando ? (
               <>
                 <span className="size-4 animate-spin rounded-full border-2 border-on-accent/40 border-t-on-accent" />
                 {isEdicao ? "Salvando…" : "Criando…"}
