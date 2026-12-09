@@ -2,18 +2,22 @@ import { requisicaoApi } from './api.js';
 
 /**
  * Serviço de áudios da API Sonessia.
- * Endpoint público: GET /audios
+ * Endpoint público ou administrativo: GET /audios
  */
 export const audioService = {
   /**
-   * Lista todos os áudios cadastrados (público, sem autenticação).
+   * Lista áudios publicados publicamente ou todos os áudios quando recebe token ADMIN.
    * Retorna DTOs com idAudio, titulo, descricao, categoria, icone, arquivo,
    * fonte, licenca, autor e creditos.
    *
    * @returns {Promise<{ audios: Array }>}
    */
-  async listarAudios() {
-    return requisicaoApi('/audios', { method: 'GET' });
+  async listarAudios(tokenAcesso) {
+    return requisicaoApi('/audios', {
+      method: 'GET',
+      headers: tokenAcesso ? { Authorization: `Bearer ${tokenAcesso}` } : {},
+      semAutenticacao: !tokenAcesso,
+    });
   },
 
   /**
@@ -22,7 +26,7 @@ export const audioService = {
    * @returns {Promise<{ audio: object }>}
    */
   async obterAudio(idAudio) {
-    return requisicaoApi(`/audios/${idAudio}`, { method: 'GET' });
+    return requisicaoApi(`/audios/${idAudio}`, { method: 'GET', semAutenticacao: true });
   },
 
   async criarAudio(tokenAcesso, metadados, arquivo) {
@@ -59,6 +63,14 @@ export const audioService = {
     return requisicaoApi(`/audios/${encodeURIComponent(idAudio)}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${tokenAcesso}` },
+    });
+  },
+
+  async alterarPublicacaoAudio(tokenAcesso, idAudio, publicado) {
+    return requisicaoApi(`/audios/${encodeURIComponent(idAudio)}/publicacao`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${tokenAcesso}` },
+      body: JSON.stringify({ publicado }),
     });
   },
 };

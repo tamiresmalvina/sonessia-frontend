@@ -1,3 +1,8 @@
+export function filtrarAudiosPublicados(audios) {
+  if (!Array.isArray(audios)) return [];
+  return audios.filter((audio) => audio?.publicado === true);
+}
+
 export function filtrarPorCategoria(itens, categoriaSelecionada) {
   if (categoriaSelecionada === "Todos") return itens;
   return itens.filter((item) => item.categoria === categoriaSelecionada);

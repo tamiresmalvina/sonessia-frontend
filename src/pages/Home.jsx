@@ -12,6 +12,7 @@ import { ambienteService, audioService } from "../services/sons.service.js";
 import { categoriasService } from "../services/categorias.service.js";
 import { useReprodutor } from "../hooks/useReprodutor.js";
 import {
+  filtrarAudiosPublicados,
   filtrarPorCategoria,
   obterCategoriasAtivas,
 } from "../utils/catalogo.js";
@@ -132,8 +133,9 @@ export default function Home() {
         }
         if (!ativo || requisicaoAtual !== requisicao) return;
 
-        sincronizarAudios(resposta.audios);
-        setAudios(resposta.audios);
+        const audiosPublicados = filtrarAudiosPublicados(resposta.audios);
+        sincronizarAudios(audiosPublicados);
+        setAudios(audiosPublicados);
       } catch (falha) {
         if (ativo && requisicaoAtual === requisicao) {
           setAudios([]);

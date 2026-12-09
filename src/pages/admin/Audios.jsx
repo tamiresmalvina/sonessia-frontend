@@ -3,6 +3,8 @@ import {
   AlertCircle,
   AudioLines,
   Check,
+  Eye,
+  EyeOff,
   LoaderCircle,
   Music,
   Pencil,
@@ -345,6 +347,17 @@ function ModalAudio({
                 {audio ? "Opcional. Deixe vazio para manter o arquivo atual." : "Até 50 MB. O arquivo será enviado ao armazenamento de áudio."}
               </p>
             </div>
+            {!audio && (
+              <label className="sm:col-span-2 flex items-center gap-3 text-sm text-fg-2">
+                <input
+                  type="checkbox"
+                  checked={Boolean(formulario.publicado)}
+                  onChange={(evento) => onChange("publicado", evento.target.checked)}
+                  className="size-4 accent-accent"
+                />
+                Publicar imediatamente
+              </label>
+            )}
           </div>
 
           <div className="flex flex-col-reverse gap-2 border-t border-line-subtle pt-5 sm:flex-row sm:justify-end">
@@ -439,6 +452,7 @@ const FORMULARIO_VAZIO = {
   descricao: "",
   icone: "",
   arquivo: null,
+  publicado: false,
 };
 
 export default function Audios() {
@@ -467,7 +481,7 @@ export default function Audios() {
 
       try {
         const [respostaAudios, respostaCategorias] = await Promise.all([
-          audioService.listarAudios(),
+          audioService.listarAudios(token),
           categoriasService.listar(token, "AUDIO", true),
         ]);
         if (!Array.isArray(respostaAudios?.audios) || !Array.isArray(respostaCategorias?.categorias)) {
@@ -557,6 +571,23 @@ export default function Audios() {
     }
   }
 
+  async function alterarPublicacao(audio) {
+    const publicado = !audio.publicado;
+    setOperacaoExclusaoEmAndamento(audio.idAudio);
+    setErro("");
+    setSucesso("");
+    try {
+      const resposta = await audioService.alterarPublicacaoAudio(token, audio.idAudio, publicado);
+      const audioAtualizado = resposta?.audio || { ...audio, publicado };
+      setAudios((atuais) => atuais.map((item) => item.idAudio === audio.idAudio ? audioAtualizado : item));
+      setSucesso(publicado ? "Áudio publicado com sucesso." : "Áudio despublicado com sucesso.");
+    } catch (falha) {
+      setErro(falha.message || "Não foi possível alterar o status do áudio.");
+    } finally {
+      setOperacaoExclusaoEmAndamento("");
+    }
+  }
+
   async function salvarAudio(evento) {
     evento.preventDefault();
     setErroFormulario("");
@@ -594,6 +625,7 @@ export default function Audios() {
       descricao: formulario.descricao.trim() || null,
       icone: formulario.icone || null,
     };
+    if (!audioEditando) metadados.publicado = Boolean(formulario.publicado);
     if (manterFonteLegada) delete metadados.fonte;
 
     try {
@@ -722,13 +754,16 @@ export default function Audios() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-fg">{audio.titulo}</p>
+                      <span className={`mt-1 inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold ${audio.publicado ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300" : "bg-bg-2 text-fg-3"}`}>
+                        {audio.publicado ? "Publicado" : "Não publicado"}
+                      </span>
                       <p className="mt-0.5 truncate text-xs text-fg-3">
                         {audio.categoria || "Sem categoria"}
                         {audio.icone ? ` · ${opcao?.nome || audio.icone}` : " · Ícone genérico"}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 sm:ml-auto">
+                  <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:justify-end">
                     {audio.arquivo && (
                       <a
                         href={audio.arquivo}
@@ -743,19 +778,32 @@ export default function Audios() {
                       type="button"
                       onClick={() => abrirEdicao(audio)}
                       aria-label={`Editar áudio ${audio.titulo}`}
-                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line-subtle px-3 text-sm font-medium text-fg-2 transition-colors hover:border-line hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      disabled={Boolean(operacaoExclusaoEmAndamento)}
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line-subtle bg-surface px-3 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <Pencil size={15} aria-hidden="true" />
+                      <Pencil size={14} aria-hidden="true" />
                       Editar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => alterarPublicacao(audio)}
+                      disabled={Boolean(operacaoExclusaoEmAndamento)}
+                      aria-label={`${audio.publicado ? "Despublicar" : "Publicar"} áudio ${audio.titulo}`}
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line-subtle bg-surface px-3 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {operacaoExclusaoEmAndamento === audio.idAudio
+                        ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
+                        : audio.publicado ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+                      {audio.publicado ? "Despublicar" : "Publicar"}
                     </button>
                     <button
                       type="button"
                       onClick={() => abrirExclusao(audio)}
                       disabled={Boolean(operacaoExclusaoEmAndamento)}
                       aria-label={`Excluir áudio ${audio.titulo}`}
-                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-rose-200 px-3 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-300 dark:hover:bg-rose-950/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-surface px-3 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-300 dark:hover:bg-rose-950/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <Trash2 size={15} aria-hidden="true" />
+                      <Trash2 size={14} aria-hidden="true" />
                       Excluir
                     </button>
                   </div>

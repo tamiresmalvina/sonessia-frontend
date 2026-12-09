@@ -42,6 +42,55 @@ test("listarAudios preserva o DTO real retornado por GET /audios", async () => {
   }
 });
 
+test("listarAudios aceita token administrativo para incluir áudios não publicados", async () => {
+  const fetchOriginal = globalThis.fetch;
+  let chamada;
+  globalThis.fetch = async (url, opcoes) => {
+    chamada = { url, opcoes };
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => "application/json" },
+      json: async () => ({ audios: [{ idAudio: "audio-rascunho", publicado: false }] }),
+    };
+  };
+  try {
+    const { audioService } = await import("../services/sons.service.js");
+    const resposta = await audioService.listarAudios("jwt-admin");
+    assert.equal(new URL(chamada.url).pathname, "/audios");
+    assert.equal(chamada.opcoes.headers.Authorization, "Bearer jwt-admin");
+    assert.equal(resposta.audios[0].publicado, false);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+});
+
+test("audioService publica e despublica usando o endpoint e contrato do backend", async () => {
+  const chamadas = [];
+  const fetchOriginal = globalThis.fetch;
+  globalThis.fetch = async (url, opcoes) => {
+    chamadas.push({ url, opcoes });
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => "application/json" },
+      json: async () => ({ audio: { idAudio: "audio-1", publicado: true } }),
+    };
+  };
+  try {
+    const { audioService } = await import("../services/sons.service.js");
+    await audioService.alterarPublicacaoAudio("jwt-admin", "audio-1", true);
+    await audioService.alterarPublicacaoAudio("jwt-admin", "audio-1", false);
+    assert.equal(new URL(chamadas[0].url).pathname, "/audios/audio-1/publicacao");
+    assert.equal(chamadas[0].opcoes.method, "PATCH");
+    assert.equal(chamadas[0].opcoes.headers.Authorization, "Bearer jwt-admin");
+    assert.deepEqual(JSON.parse(chamadas[0].opcoes.body), { publicado: true });
+    assert.deepEqual(JSON.parse(chamadas[1].opcoes.body), { publicado: false });
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+});
+
 test("listarAmbientesPublicos preserva o envelope { ambientes } da API", async () => {
   const respostaOriginal = globalThis.fetch;
   const payload = {

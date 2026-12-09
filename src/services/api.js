@@ -123,15 +123,18 @@ function notificarSessaoExpirada() {
 /** Cliente HTTP centralizado. Renova uma vez e compartilha o refresh entre chamadas concorrentes. */
 export async function requisicaoApi(caminho, opcoes = {}) {
   const url = `${BASE_URL}${caminho}`;
-  const { responseType, ...opcoesFetch } = opcoes;
+  const { responseType, semAutenticacao = false, ...opcoesFetch } = opcoes;
   const ehMultipart =
     typeof FormData !== "undefined" && opcoesFetch.body instanceof FormData;
-  const headers = {
+  const headersBase = {
     ...(!ehMultipart ? { "Content-Type": "application/json" } : {}),
     ...(opcoesFetch.headers || {}),
   };
+  const headers = semAutenticacao
+    ? Object.fromEntries(Object.entries(headersBase).filter(([nome]) => nome.toLowerCase() !== "authorization"))
+    : headersBase;
   const tokenEnviado = obterTokenCabecalho(headers);
-  const tokenAtual = obterTokenArmazenado();
+  const tokenAtual = semAutenticacao ? null : obterTokenArmazenado();
   const tokenInicialEfetivo = tokenAtual || tokenEnviado;
   const configuracao = {
     ...opcoesFetch,

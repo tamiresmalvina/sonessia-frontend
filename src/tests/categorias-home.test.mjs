@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  filtrarAudiosPublicados,
   filtrarPorCategoria,
   obterCategoriasAtivas,
 } from "../utils/catalogo.js";
@@ -17,6 +18,17 @@ const audiosDaApi = [
 
 test("filtro Todos preserva todos os áudios recebidos pela API", () => {
   assert.deepEqual(filtrarPorCategoria(audiosDaApi, "Todos"), audiosDaApi);
+});
+
+test("catálogo público mantém somente áudios explicitamente publicados", () => {
+  assert.deepEqual(
+    filtrarAudiosPublicados([
+      { idAudio: "publicado", publicado: true },
+      { idAudio: "rascunho", publicado: false },
+      { idAudio: "sem-estado" },
+    ]).map((audio) => audio.idAudio),
+    ["publicado"],
+  );
 });
 
 test("filtros usam a categoria exata e aceitam novas categorias", () => {

@@ -131,7 +131,7 @@ export default function ModalAmbienteComposer({
   useEffect(() => {
     let ativo = true;
     Promise.allSettled([
-      audioService.listarAudios(),
+      audioService.listarAudios(isAdmin ? token : undefined),
       categoriasService.listar(token, "AUDIO"),
       categoriasService.listar(token, "AMBIENTE"),
     ]).then(([resAudios, resCategorias, resCategoriasAmbiente]) => {

@@ -27,6 +27,7 @@ test("categoriasService usa os contratos do CRUD e envia o token Bearer", async 
     const criacao = await categoriasService.criar("jwt-admin", {
       nome: "Foco",
       tipo: "AMBIENTE",
+      ativa: true,
     });
     const atualizacao = await categoriasService.atualizar("jwt-admin", "categoria-2", {
       ativa: false,
@@ -46,6 +47,7 @@ test("categoriasService usa os contratos do CRUD e envia o token Bearer", async 
     assert.deepEqual(JSON.parse(chamadas[1].opcoes.body), {
       nome: "Foco",
       tipo: "AMBIENTE",
+      ativa: true,
     });
     assert.deepEqual(JSON.parse(chamadas[2].opcoes.body), { ativa: false });
     assert.equal(chamadas[1].opcoes.method, "POST");
@@ -90,6 +92,29 @@ test("categoriasService preserva o código e a mensagem de erro da API", async (
         return true;
       },
     );
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+});
+
+test("categoriasService envia ativa booleano para criação publicada ou não publicada", async () => {
+  const chamadas = [];
+  const fetchOriginal = globalThis.fetch;
+  globalThis.fetch = async (url, opcoes) => {
+    chamadas.push({ url, opcoes });
+    return {
+      ok: true,
+      status: 201,
+      headers: { get: () => "application/json" },
+      json: async () => ({ categoria: { ativa: true } }),
+    };
+  };
+  try {
+    const { categoriasService } = await import("../services/categorias.service.js");
+    await categoriasService.criar("jwt-admin", { nome: "Rascunho", tipo: "AUDIO", ativa: false });
+    await categoriasService.criar("jwt-admin", { nome: "Publicado", tipo: "AUDIO", ativa: true });
+    assert.deepEqual(JSON.parse(chamadas[0].opcoes.body), { nome: "Rascunho", tipo: "AUDIO", ativa: false });
+    assert.deepEqual(JSON.parse(chamadas[1].opcoes.body), { nome: "Publicado", tipo: "AUDIO", ativa: true });
   } finally {
     globalThis.fetch = fetchOriginal;
   }

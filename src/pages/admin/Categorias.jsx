@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   Check,
+  Eye,
+  EyeOff,
   FolderTree,
   LoaderCircle,
   Music,
@@ -63,6 +65,8 @@ function ModalCategoria({
   tipo,
   categoria,
   nome,
+  ativa,
+  onAtivaChange,
   erro,
   salvando,
   onNomeChange,
@@ -133,6 +137,13 @@ function ModalCategoria({
               Tipo: {tipo === "AUDIO" ? "Áudio" : "Ambiente"}
             </p>
           </div>
+
+          {!categoria && (
+            <label className="flex items-center gap-3 text-sm text-fg-2">
+              <input type="checkbox" checked={ativa} onChange={(evento) => onAtivaChange(evento.target.checked)} className="size-4 accent-accent" />
+              Publicar imediatamente
+            </label>
+          )}
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
@@ -224,6 +235,7 @@ export default function Categorias() {
   const [categoriaEditando, setCategoriaEditando] = useState(null);
   const [categoriaExcluindo, setCategoriaExcluindo] = useState(null);
   const [nome, setNome] = useState("");
+  const [ativa, setAtiva] = useState(false);
   const [erroModal, setErroModal] = useState("");
   const [erroExclusao, setErroExclusao] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -279,6 +291,7 @@ export default function Categorias() {
   function abrirCriacao() {
     setCategoriaEditando(null);
     setNome("");
+    setAtiva(false);
     setErroModal("");
     setModal("criar");
     setErro("");
@@ -320,6 +333,7 @@ export default function Categorias() {
         await categoriasService.criar(token, {
           nome: nomeNormalizado,
           tipo: tipoSelecionado,
+          ativa,
         });
         setSucesso("Categoria criada com sucesso.");
       } else {
@@ -335,6 +349,7 @@ export default function Categorias() {
       setModal(null);
       setCategoriaEditando(null);
       setNome("");
+      setAtiva(false);
     } catch (falha) {
       setErroModal(falha.message || "Não foi possível salvar a categoria.");
     } finally {
@@ -351,8 +366,12 @@ export default function Categorias() {
       const resposta = await categoriasService.atualizar(token, categoria.idCategoria, {
         ativa: !categoria.ativa,
       });
-      setVersaoCarregamento((atual) => atual + 1);
-      setSucesso(`Categoria ${resposta.categoria.ativa ? "ativada" : "desativada"} com sucesso.`);
+      setCategorias((atuais) => atuais.map((item) =>
+        item.idCategoria === categoria.idCategoria ? resposta.categoria : item,
+      ));
+      setSucesso(resposta.categoria.ativa
+        ? "Categoria publicada com sucesso."
+        : "Categoria despublicada com sucesso.");
     } catch (falha) {
       setErro(falha.message || "Não foi possível alterar o status da categoria.");
     } finally {
@@ -568,7 +587,7 @@ export default function Categorias() {
                       }`}
                     >
                       <span className={`h-1.5 w-1.5 rounded-full ${categoria.ativa ? "bg-emerald-500" : "bg-fg-3"}`} />
-                      {categoria.ativa ? "Ativa" : "Inativa"}
+                      {categoria.ativa ? "Publicado" : "Não publicado"}
                     </span>
                   </div>
 
@@ -587,15 +606,17 @@ export default function Categorias() {
                       type="button"
                       onClick={() => alternarStatus(categoria)}
                       disabled={Boolean(operacaoEmAndamento)}
-                      aria-label={`${categoria.ativa ? "Desativar" : "Ativar"} categoria ${categoria.nome}`}
+                      aria-label={`${categoria.ativa ? "Despublicar" : "Publicar"} categoria ${categoria.nome}`}
                       className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line-subtle bg-surface px-3 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {operando ? (
                         <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
                       ) : (
-                        <Check size={14} aria-hidden="true" />
+                        categoria.ativa
+                          ? <EyeOff size={14} aria-hidden="true" />
+                          : <Eye size={14} aria-hidden="true" />
                       )}
-                      {categoria.ativa ? "Desativar" : "Ativar"}
+                      {categoria.ativa ? "Despublicar" : "Publicar"}
                     </button>
                     <button
                       type="button"
@@ -620,6 +641,8 @@ export default function Categorias() {
           tipo={tipoSelecionado}
           categoria={categoriaEditando}
           nome={nome}
+          ativa={ativa}
+          onAtivaChange={setAtiva}
           erro={erroModal}
           salvando={salvando}
           onNomeChange={(valor) => {

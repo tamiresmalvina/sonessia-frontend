@@ -213,3 +213,20 @@ test('repete upload FormData sem alterar o corpo nem definir Content-Type manual
   assert.equal(chamadasUpload[1].opcoes.headers.Authorization, 'Bearer token-upload-novo');
   assert.equal('Content-Type' in chamadasUpload[0].opcoes.headers, false);
 });
+
+test('consulta pública de áudios não herda a sessão ADMIN armazenada', async () => {
+  limparAutenticacao();
+  salvarAutenticacao('token-admin', { ...usuario, perfil: 'ADMIN' }, true);
+  const chamadas = [];
+  globalThis.fetch = async (url, opcoes) => {
+    chamadas.push({ url, opcoes });
+    return resposta(200, { audios: [] });
+  };
+
+  const { audioService } = await import('../services/sons.service.js');
+  await audioService.listarAudios();
+
+  assert.equal(chamadas.length, 1);
+  assert.equal(chamadas[0].url.endsWith('/audios'), true);
+  assert.equal('Authorization' in chamadas[0].opcoes.headers, false);
+});
