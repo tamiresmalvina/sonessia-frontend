@@ -1,7 +1,12 @@
-import { AudioLines, Play } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+import { AudioLines, Info, Play } from "lucide-react";
 import { Link } from "react-router-dom";
+import ModalInfoAmbientePronto from "./ModalInfoAmbientePronto.jsx";
 
 export default function AmbienteCard({ ambiente, onReproduzir }) {
+  const [infoAberta, setInfoAberta] = useState(false);
+  const infoTriggerRef = useRef(null);
+  const fecharInfo = useCallback(() => setInfoAberta(false), []);
   const audios = Array.isArray(ambiente.audios) ? ambiente.audios : [];
   const titulosAudios = audios
     .map((audio) => audio.titulo)
@@ -29,6 +34,21 @@ export default function AmbienteCard({ ambiente, onReproduzir }) {
             </div>
           )}
         </Link>
+
+        <button
+          ref={infoTriggerRef}
+          type="button"
+          onClick={(evento) => {
+            evento.preventDefault();
+            evento.stopPropagation();
+            setInfoAberta(true);
+          }}
+          aria-label={`Ver informações do ambiente ${ambiente.nome}`}
+          title={`Ver informações do ambiente ${ambiente.nome}`}
+          className="absolute right-3 top-3 z-10 grid size-7 cursor-pointer place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/65 active:scale-95 active:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          <Info size={13} strokeWidth={1.6} aria-hidden="true" />
+        </button>
 
         <button
           type="button"
@@ -73,6 +93,13 @@ export default function AmbienteCard({ ambiente, onReproduzir }) {
             ? titulosAudios.join(" · ")
             : "Nenhum áudio associado")}
       </p>
+      {infoAberta && (
+        <ModalInfoAmbientePronto
+          ambiente={ambiente}
+          onFechar={fecharInfo}
+          triggerRef={infoTriggerRef}
+        />
+      )}
     </li>
   );
 }

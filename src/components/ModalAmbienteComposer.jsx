@@ -95,6 +95,11 @@ export default function ModalAmbienteComposer({
   const [autorImagem, setAutorImagem] = useState(() => ambienteParaEditar?.autorImagem || "");
   const [fonteImagem, setFonteImagem] = useState(() => ambienteParaEditar?.fonteImagem || "");
   const [licencaImagem, setLicencaImagem] = useState(() => ambienteParaEditar?.licencaImagem || "");
+  const [licencaImagemPersonalizada, setLicencaImagemPersonalizada] = useState(() =>
+    ambienteParaEditar?.licencaImagem === OPCAO_OUTRA_LICENCA[0]
+      ? ambienteParaEditar?.licencaImagemPersonalizada || ""
+      : "",
+  );
   const [imagemRemovida, setImagemRemovida] = useState(false);
   const [categoriasAmbiente, setCategoriasAmbiente] = useState([]);
 
@@ -312,6 +317,10 @@ export default function ModalAmbienteComposer({
           autorImagem: autorImagem.trim() || null,
           fonteImagem: fonte || null,
           licencaImagem: licencaImagem || null,
+          licencaImagemPersonalizada:
+            licencaImagem === OPCAO_OUTRA_LICENCA[0]
+              ? licencaImagemPersonalizada.trim() || null
+              : null,
           publicado,
           removerImagem: imagemRemovida,
         }, arquivoImagem);
@@ -539,7 +548,7 @@ export default function ModalAmbienteComposer({
             {isAdmin && (
               <fieldset className="mb-6 rounded-xl border border-line-subtle p-4">
                 <legend className="px-1 text-sm font-medium text-fg">Créditos da imagem <span className="font-normal text-fg-3">(opcionais)</span></legend>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4">
                   <div>
                     <label htmlFor="ambiente-autor-imagem" className="user-field-label">Autor</label>
                     <input id="ambiente-autor-imagem" value={autorImagem} onChange={(e) => setAutorImagem(e.target.value)} maxLength={255} className="user-input" />
@@ -549,14 +558,40 @@ export default function ModalAmbienteComposer({
                     <input id="ambiente-fonte-imagem" type="url" inputMode="url" placeholder="https://…" value={fonteImagem} onChange={(e) => setFonteImagem(e.target.value)} maxLength={2048} className="user-input" />
                     <p className="user-field-hint">Link para a página original da imagem (HTTP ou HTTPS).</p>
                   </div>
-                  <div className="sm:col-span-2">
+                  <div>
                     <label htmlFor="ambiente-licenca-imagem" className="user-field-label">Licença</label>
-                    <select id="ambiente-licenca-imagem" value={licencaImagem} onChange={(e) => setLicencaImagem(e.target.value)} className="user-input">
+                    <select
+                      id="ambiente-licenca-imagem"
+                      value={licencaImagem}
+                      onChange={(e) => {
+                        const novaLicenca = e.target.value;
+                        setLicencaImagem(novaLicenca);
+                        if (novaLicenca !== OPCAO_OUTRA_LICENCA[0]) {
+                          setLicencaImagemPersonalizada("");
+                        }
+                      }}
+                      className="user-input"
+                    >
                       <option value="">Selecione uma licença (opcional)</option>
                       {OPCOES_LICENCA.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
                       <option value={OPCAO_OUTRA_LICENCA[0]}>{OPCAO_OUTRA_LICENCA[1]}</option>
                     </select>
                   </div>
+                  {licencaImagem === OPCAO_OUTRA_LICENCA[0] && (
+                    <div>
+                      <label htmlFor="ambiente-licenca-imagem-personalizada" className="user-field-label">
+                        Informe a licença <span className="font-normal text-fg-3">(opcional)</span>
+                      </label>
+                      <input
+                        id="ambiente-licenca-imagem-personalizada"
+                        value={licencaImagemPersonalizada}
+                        onChange={(e) => setLicencaImagemPersonalizada(e.target.value)}
+                        maxLength={255}
+                        placeholder="Nome ou descrição da licença"
+                        className="user-input"
+                      />
+                    </div>
+                  )}
                 </div>
               </fieldset>
             )}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Search,
@@ -11,6 +11,7 @@ import {
   Compass,
   Check,
   X,
+  Info,
 } from "lucide-react";
 import { useAuth } from "../../contexts/useAuth.js";
 import { usePlayer } from "../../contexts/usePlayer.js";
@@ -18,6 +19,7 @@ import { ambienteService } from "../../services/sons.service.js";
 import ModalAmbienteComposer from "../../components/ModalAmbienteComposer.jsx";
 import MenuAcoesCard from "../../components/user/MenuAcoesCard.jsx";
 import ModalConfirmarExclusao from "../../components/user/ModalConfirmarExclusao.jsx";
+import ModalInfoAmbientePronto from "../../components/ModalInfoAmbientePronto.jsx";
 import { lerComandoHomeAmbientes } from "../../utils/comando-home-ambientes.js";
 
 /**
@@ -31,6 +33,9 @@ function AmbienteCard({
   onExcluir,
   estaTocando,
 }) {
+  const [infoAberta, setInfoAberta] = useState(false);
+  const infoTriggerRef = useRef(null);
+  const fecharInfo = useCallback(() => setInfoAberta(false), []);
   const audios = Array.isArray(ambiente.audios) ? ambiente.audios : [];
   const nomesSons = audios
     .map((item) => item.titulo || item.audio?.titulo)
@@ -70,6 +75,23 @@ function AmbienteCard({
           </span>
         )}
 
+        {ehPlataforma && (
+          <button
+            ref={infoTriggerRef}
+            type="button"
+            onClick={(evento) => {
+              evento.preventDefault();
+              evento.stopPropagation();
+              setInfoAberta(true);
+            }}
+            aria-label={`Ver informações do ambiente ${ambiente.nome}`}
+            title={`Ver informações do ambiente ${ambiente.nome}`}
+            className="absolute right-3 top-3 z-10 grid size-7 cursor-pointer place-items-center rounded-full bg-[#3479ad]/75 text-white backdrop-blur-sm transition-colors hover:bg-[#28628f]/85 active:scale-95 active:bg-[#225579]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <Info size={13} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+        )}
+
         {/* Menu de Opções para ambientes criados pelo usuário */}
         {!ehPlataforma && (onEditar || onExcluir) && (
           <MenuAcoesCard
@@ -95,6 +117,14 @@ function AmbienteCard({
           )}
         </button>
       </div>
+
+      {infoAberta && (
+        <ModalInfoAmbientePronto
+          ambiente={ambiente}
+          onFechar={fecharInfo}
+          triggerRef={infoTriggerRef}
+        />
+      )}
 
       {/* Conteúdo textual */}
       <div className="p-4">
