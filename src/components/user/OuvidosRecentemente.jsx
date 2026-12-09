@@ -129,7 +129,7 @@ export default function OuvidosRecentemente({ ambientes = [] }) {
                 {/* Conteúdo Textual do Card */}
                 <div className="p-4">
                   <h3
-                    onClick={() => navigate(`/player/${ambiente.idAmbienteSonoro}`)}
+                    onClick={() => navigate(`/player/${ambiente.idAmbienteSonoro}`, { state: { area: "painel" } })}
                     className="cursor-pointer truncate text-sm font-semibold tracking-tight text-fg hover:text-accent transition-colors"
                   >
                     {ambiente.nome}

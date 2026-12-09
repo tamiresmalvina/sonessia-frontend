@@ -30,7 +30,7 @@ export default function PlayerCompacto() {
   }
 
   function abrirPlayerCompleto() {
-    navigate(`/player/${ambienteAtual.idAmbienteSonoro}`);
+    navigate(`/player/${ambienteAtual.idAmbienteSonoro}`, { state: { area: "painel" } });
   }
 
   return (

@@ -112,7 +112,7 @@ export default function ContinuarOuvindoCard({ ambiente }) {
 
             <button
               type="button"
-              onClick={() => navigate(`/player/${ambiente.idAmbienteSonoro}`)}
+              onClick={() => navigate(`/player/${ambiente.idAmbienteSonoro}`, { state: { area: "painel" } })}
               className="text-xs sm:text-sm font-medium text-fg-2 transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus rounded-md px-1 py-1"
             >
               Ver ambiente

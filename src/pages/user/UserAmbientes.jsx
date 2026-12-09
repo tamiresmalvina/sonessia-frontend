@@ -309,7 +309,7 @@ export default function UserAmbientes() {
   }
 
   function handleAbrir(id) {
-    navigate(`/player/${id}`);
+    navigate(`/player/${id}`, { state: { area: "painel" } });
   }
 
   function handleRetry() {

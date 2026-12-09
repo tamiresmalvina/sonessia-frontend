@@ -187,6 +187,7 @@ function RecentEnvironment({ environment }) {
       <h3 className="mt-4 text-[15px] font-medium tracking-[-0.01em]">
         <Link
           to={`/player/${environment.id}`}
+          state={{ area: "painel" }}
           className="
             rounded-sm
             outline-none focus-visible:ring-2
@@ -566,6 +567,7 @@ export default function UserHome() {
 
               <Link
                 to={`/player/${continueListening.id}`}
+                state={{ area: "painel" }}
                 className="
                   inline-flex h-11 items-center
                   rounded-[10px] px-4 text-sm

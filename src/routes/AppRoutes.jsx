@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import Home from "../pages/Home";
 import TelaPlayer from "../pages/TelaPlayer";
@@ -32,6 +32,8 @@ import EmailAlterado from "../pages/EmailAlterado.jsx";
 import ExclusaoContaConfirmada from "../pages/ExclusaoContaConfirmada.jsx";
 import { assinarPrazoSaidaEmail, obterMarcadorPrazoSaidaEmail } from "../utils/emailAlteradoSuccess.js";
 import { assinarEsperaLogoutExclusao, obterMarcadorEsperaLogoutExclusao } from "../utils/exclusaoContaSuccess.js";
+import { usePlayer } from "../contexts/usePlayer.js";
+import { deveInterromperPlayerAoSair } from "../utils/area-player.js";
 
 function ProtegerEstadoSaida({ children }) {
   const location = useLocation();
@@ -58,10 +60,28 @@ function EncaminharLoginAoExpirar() {
   return null;
 }
 
+function InterromperPlayerComumAoSair() {
+  const location = useLocation();
+  const { pathname, state } = location;
+  const { pararReproducao } = usePlayer();
+  const localizacaoAnterior = useRef({ pathname, state });
+
+  useEffect(() => {
+    const localizacaoAtual = { pathname, state };
+    if (deveInterromperPlayerAoSair(localizacaoAnterior.current, localizacaoAtual)) {
+      pararReproducao();
+    }
+    localizacaoAnterior.current = localizacaoAtual;
+  }, [pathname, state, pararReproducao]);
+
+  return null;
+}
+
 export default function AppRoutes() {
   return (
     <BrowserRouter>
       <EncaminharLoginAoExpirar />
+      <InterromperPlayerComumAoSair />
       <ProtegerEstadoSaida>
         <Routes>
           {/* Rotas Públicas */}

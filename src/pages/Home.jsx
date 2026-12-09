@@ -42,7 +42,7 @@ export default function Home() {
   const [versaoAmbientes, setVersaoAmbientes] = useState(0);
   const [versaoCategorias, setVersaoCategorias] = useState(0);
   const reprodutor = useReprodutor();
-  const { sincronizarAudios } = reprodutor;
+  const { sincronizarAudios, pararReproducao } = reprodutor;
 
   const tipoCategorias = pagina === "sons" ? "AUDIO" : "AMBIENTE";
 
@@ -50,6 +50,12 @@ export default function Home() {
     document.documentElement.classList.toggle("dark", temaEscuro);
     localStorage.setItem("sonessia-theme", temaEscuro ? "dark" : "light");
   }, [temaEscuro]);
+
+  useEffect(() => {
+    if (pagina === "ambientes") {
+      pararReproducao();
+    }
+  }, [pagina, pararReproducao]);
 
   useEffect(() => {
     let ativo = true;

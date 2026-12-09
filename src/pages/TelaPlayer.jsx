@@ -222,7 +222,6 @@ export default function TelaPlayer() {
     tocarAmbiente,
     reproduzirPausar,
     definirVolumeGeral,
-    encerrarReproducao,
   } = usePlayer();
 
   const jaEstaTocandoEsteAmbiente =
@@ -316,9 +315,6 @@ export default function TelaPlayer() {
 
     return () => {
       ativo = false;
-      if (!autenticado) {
-        encerrarReproducao();
-      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idAmbienteSonoro, token, autenticado]);
